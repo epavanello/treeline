@@ -7,17 +7,40 @@ export interface Dir {
   path: string;
   dirs: Dir[];
   files: FileChange[];
+  /** Every file below it, and their lines added and removed (null: none counted, e.g. binaries). */
+  count: number;
+  additions: number | null;
+  deletions: number | null;
 }
 
 /** Groups changed files by folder, merging chains of single folders into one row. */
 export function fileTree(files: FileChange[]): Dir {
-  const root: Dir = { name: '', path: '', dirs: [], files: [] };
+  const root: Dir = {
+    name: '',
+    path: '',
+    dirs: [],
+    files: [],
+    count: 0,
+    additions: null,
+    deletions: null
+  };
   for (const f of files) {
     let dir = root;
     for (const part of f.path.split('/').slice(0, -1)) {
       const path = dir.path ? `${dir.path}/${part}` : part;
       let next = dir.dirs.find((d) => d.path === path);
-      if (!next) dir.dirs.push((next = { name: part, path, dirs: [], files: [] }));
+      if (!next)
+        dir.dirs.push(
+          (next = {
+            name: part,
+            path,
+            dirs: [],
+            files: [],
+            count: 0,
+            additions: null,
+            deletions: null
+          })
+        );
       dir = next;
     }
     dir.files.push(f);
@@ -27,7 +50,18 @@ export function fileTree(files: FileChange[]): Dir {
       const [only] = dir.dirs;
       dir = { ...only, name: `${dir.name}/${only.name}` };
     }
-    return { ...dir, dirs: dir.dirs.map(compact) };
+    const dirs = dir.dirs.map(compact);
+    const add = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : a + b);
+    let { additions, deletions } = {
+      additions: null as number | null,
+      deletions: null as number | null
+    };
+    for (const x of [...dirs, ...dir.files]) {
+      additions = add(additions, x.additions);
+      deletions = add(deletions, x.deletions);
+    }
+    const count = dir.files.length + dirs.reduce((n, d) => n + d.count, 0);
+    return { ...dir, dirs, count, additions, deletions };
   };
   return compact(root);
 }

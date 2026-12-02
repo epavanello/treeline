@@ -593,6 +593,12 @@
                   />
                   <Folder class="size-3.5 shrink-0" />
                   <span class="truncate">{sub.name}</span>
+                  {#if !expanded}
+                    <span class="ml-auto flex shrink-0 items-center gap-2 pl-2">
+                      <span class="text-xs">{sub.count} {sub.count === 1 ? 'file' : 'files'}</span>
+                      <DiffStat additions={sub.additions} deletions={sub.deletions} />
+                    </span>
+                  {/if}
                 </button>
               </li>
               {#if expanded}

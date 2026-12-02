@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0
+
+- A folded folder in the changed-files tree shows how many files it holds and the lines they add and remove, so a whole section of a change can be sized up at a glance.
+
 ## 0.14.6
 
 - In the inline diff, each file's horizontal scrollbar stays at the bottom of the panel while the file is on screen: long lines can be scrolled sideways without first scrolling down to the end of the file.
