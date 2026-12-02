@@ -70,6 +70,28 @@
     return () => (stale = true);
   });
 
+  // The code scrolls sideways under a copy of its scrollbar that sticks to the bottom of the panel,
+  // so a file taller than the panel needn't be scrolled to its end to reach it
+  let code = $state<HTMLDivElement>();
+  let bar = $state<HTMLDivElement>();
+  let width = $state(0);
+  let wide = $state(false);
+  $effect(() => {
+    const el = code;
+    if (!el) return;
+    const measure = () => {
+      width = el.scrollWidth;
+      wide = el.scrollWidth > el.clientWidth;
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  });
+  const sync = (from?: HTMLElement, to?: HTMLElement) => {
+    if (from && to && to.scrollLeft !== from.scrollLeft) to.scrollLeft = from.scrollLeft;
+  };
+
   const count = (kind: '+' | '-') =>
     file.hunks.reduce((n, h) => n + h.lines.filter((l) => l.kind === kind).length, 0);
   const digits = $derived(
@@ -156,7 +178,9 @@
       </p>
     {:else}
       <div
-        class="overflow-x-auto py-0.5 text-[12px] leading-[18px]"
+        bind:this={code}
+        onscroll={() => sync(code, bar)}
+        class="overflow-x-auto py-0.5 text-[12px] leading-[18px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style="font-family: var(--vscode-editor-font-family, ui-monospace, monospace)"
       >
         <div class="w-max min-w-full">
@@ -205,6 +229,13 @@
             {/each}
           {/each}
         </div>
+      </div>
+      <div
+        bind:this={bar}
+        onscroll={() => sync(bar, code)}
+        class={cn('sticky bottom-0 z-10 overflow-x-auto', !wide && 'hidden')}
+      >
+        <div class="h-px" style:width="{width}px"></div>
       </div>
     {/if}
   {/if}

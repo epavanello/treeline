@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.6
+
+- In the inline diff, each file's horizontal scrollbar stays at the bottom of the panel while the file is on screen: long lines can be scrolled sideways without first scrolling down to the end of the file.
+
 ## 0.14.5
 
 - Ahead/behind against the base no longer counts merge commits: a branch that merged the base in and then landed as rebased copies ("rebase and merge", a rebased PR) now shows as already in the base instead of several commits ahead and behind.
