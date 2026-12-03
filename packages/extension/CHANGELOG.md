@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0
+
+- A new layout: worktrees, branches, pull requests and tags move from the rows under the toolbar to a sidebar on the left, one list at a time, with room for each item's state on a second line. Resize it, or hide it from the toolbar.
+- The lists' filters are pills in plain sight under the search field, the same as the branch picker's, instead of a dropdown menu; while folded away, the ones in use stay visible as chips you can remove.
+- Choose what the main area shows from the toolbar: the graph alone, the graph with the details under it, or the details alone on the whole height to review a commit or a pull request (Esc goes back).
+
 ## 0.15.0
 
 - A folded folder in the changed-files tree shows how many files it holds and the lines they add and remove, so a whole section of a change can be sized up at a glance.

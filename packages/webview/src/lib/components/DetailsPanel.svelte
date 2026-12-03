@@ -27,6 +27,7 @@
   import type { MenuItem } from '$lib/menus';
   import { Button } from '$lib/components/ui/button';
   import * as Resizable from '$lib/components/ui/resizable';
+  import Segmented from './Segmented.svelte';
   import { cn } from '$lib/utils';
   import { fileTree, type Dir } from '$lib/fileTree';
   import { STATUS_COLOR, STATUS_LABEL } from '$lib/fileStatus';
@@ -272,18 +273,12 @@
         >
       </span>
     {/if}
-    <div class="ml-auto flex shrink-0 items-center rounded-sm border p-px">
-      {#each VIEWS as v (v.id)}
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          class={cn('size-5 rounded-[3px]', app.view.files === v.id && 'bg-accent text-foreground')}
-          icon={v.icon}
-          hint={v.hint}
-          onclick={() => app.setView({ files: v.id })}
-        />
-      {/each}
-    </div>
+    <div class="ml-auto"></div>
+    <Segmented
+      options={VIEWS}
+      value={app.view.files}
+      onchange={(files) => app.setView({ files })}
+    />
     <Button
       variant="ghost"
       size="icon-xs"

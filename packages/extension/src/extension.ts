@@ -58,7 +58,8 @@ export async function activate(ctx: vscode.ExtensionContext) {
     } finally {
       if (started) GraphPanel.post({ event: 'busy', keys, busy: false });
       if (started && touchesRemote.has(action.type)) pulls.invalidate(repo);
-      if (started) log.info(`${action.type} ${keys.join(' ')}: done in ${Date.now() - began} ms, reloading`);
+      if (started)
+        log.info(`${action.type} ${keys.join(' ')}: done in ${Date.now() - began} ms, reloading`);
       refresh();
     }
   };

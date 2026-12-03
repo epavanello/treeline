@@ -124,8 +124,10 @@ class App {
   } | null>(null);
 
   find = $state('');
-  /** Which navigation rows are shown (worktrees, branches, tags). */
+  /** The layout: sidebar, main area, details panel, columns (kept in the extension's globalState). */
   view = $state<ViewSettings>(structuredClone(DEFAULT_VIEW));
+  /** The sidebar lists' filter pills are open (one switch for every list). */
+  sideFilters = $state(false);
   /** Worktree cards' comparison and uncommitted files, by path: loaded on hover, `null` while loading. */
   worktreeDetails = $state<Record<string, WorktreeDetails | null>>({});
   /**
@@ -469,6 +471,7 @@ class App {
   async openPull(pr: PullRequest) {
     const [repo, pulls] = [this.repo, this.pulls];
     if (!repo || pulls?.status !== 'ok') return;
+    this.showDetails();
     this.compareWith =
       this.details =
       this.compareFiles =
@@ -860,6 +863,7 @@ class App {
    * Uncommitted Changes row).
    */
   async openWorktree(w: Worktree) {
+    this.showDetails();
     if (w.current) {
       const row = this.data?.commits.find((c) => c.hash === UNCOMMITTED);
       if (row) return this.select(row);
@@ -887,6 +891,7 @@ class App {
   async openBranchDiff() {
     const c = this.data?.compare;
     if (!this.repo || !c?.mergeBase) return;
+    this.showDetails();
     const files = await host.compare(this.repo, c.mergeBase, UNCOMMITTED);
     this.selected = this.compareWith = this.details = this.compareFiles = this.worktreePanel = null;
     this.pullPanel = null;
@@ -967,7 +972,21 @@ class App {
     this.details = await host.getDetails(this.repo, $state.snapshot(commit));
   }
 
+  /** The details panel has something to show. */
+  get hasDetails() {
+    return !!(this.selected || this.branchDiff || this.worktreePanel || this.pullPanel);
+  }
+
+  /**
+   * Something was opened to look at (a pull request, a worktree, the diff with the base): with the
+   * graph alone on screen, the details come back under it.
+   */
+  showDetails() {
+    if (this.view.main === 'graph') this.setView({ main: 'split' });
+  }
+
   closeDetails() {
+    if (this.view.main === 'details') this.setView({ main: 'split' });
     this.selected = null;
     this.compareWith = null;
     this.details = null;

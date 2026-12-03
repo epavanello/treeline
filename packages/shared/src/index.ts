@@ -392,11 +392,12 @@ export type Action =
 
 /** Which navigation rows the graph shows, remembered across sessions and windows. */
 export interface ViewSettings {
-  worktrees: boolean;
-  branches: boolean;
-  /** The repository's GitHub pull requests (when it's on GitHub). */
-  pulls: boolean;
-  tags: boolean;
+  /** The sidebar on the left: shown, which list it shows, its share of the width (percent). */
+  sidebar: boolean;
+  sideTab: SideTab;
+  sideSize: number;
+  /** The main area: the graph alone, the graph over the details, or the details alone. */
+  main: 'graph' | 'split' | 'details';
   /** The commit list's optional columns (Graph and Description are always shown). */
   columns: Record<Column, boolean>;
   /**
@@ -415,6 +416,9 @@ export interface ViewSettings {
 
 export type Column = 'date' | 'author' | 'commit';
 
+/** The sidebar's lists. */
+export type SideTab = 'worktrees' | 'branches' | 'pulls' | 'tags';
+
 /** A VS Code color theme, as its JSON files describe it (includes merged). */
 export interface CodeTheme {
   name: string;
@@ -430,10 +434,10 @@ export interface Grammars {
 }
 
 export const DEFAULT_VIEW: ViewSettings = {
-  worktrees: true,
-  branches: true,
-  pulls: true,
-  tags: true,
+  sidebar: true,
+  sideTab: 'worktrees',
+  sideSize: 24,
+  main: 'split',
   columns: { date: true, author: true, commit: true },
   files: 'list',
   detailsSize: 40,

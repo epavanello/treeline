@@ -42,7 +42,7 @@ just works.
 
 ## 🗂️ Worktrees at a glance
 
-**One chip per worktree:** its branch, ↑↓ vs main, its uncommitted files on hover, its own row in the graph.
+**One sidebar row per worktree:** its branch, ↑↓ vs main, its uncommitted files on hover, its own row in the graph.
 Create one from any branch with **+**, open it or a terminal in it, or bring its branch back to the
 main folder.
 
@@ -61,7 +61,7 @@ Every branch shows its owner.
 
 ![A branch's pull request on its card](docs/features/pull-requests.gif)
 
-**A row of pull requests.** Filter it to yours, those waiting for your review, drafts, merged or closed
+**A list of pull requests in the sidebar.** Filter it to yours, those waiting for your review, drafts, merged or closed
 ones, those whose branch you have, or those waiting on their author; the one of the branch you're on
 comes first, and its **+** opens a new one. **Review a pull request in the details panel**, like a commit: its files as a list, a tree
 or inline diffs, with its reviews, checks and fork point. Its branch doesn't have to be on your machine:

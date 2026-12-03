@@ -2,9 +2,13 @@
   import {
     ChevronDown,
     CloudDownload,
+    Columns3,
+    FileDiff,
+    GitGraph,
     LocateFixed,
+    PanelLeft,
     RefreshCw,
-    Rows3,
+    Rows2,
     Search
   } from '@lucide/svelte';
   import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
@@ -17,6 +21,7 @@
   import * as Select from '$lib/components/ui/select';
   import BranchPicker from './BranchPicker.svelte';
   import MultiFilter from './MultiFilter.svelte';
+  import Segmented from './Segmented.svelte';
   import Tip from './Tip.svelte';
 
   let {
@@ -36,7 +41,7 @@
       label: 'Tags',
       on: () => app.showTags,
       set: (v: boolean) => app.setShowTags(v),
-      hint: 'Tag badges, and the commits only a tag reaches. Off when release or deploy tags crowd the history; the Tags row keeps listing them.'
+      hint: 'Tag badges, and the commits only a tag reaches. Off when release or deploy tags crowd the history; the Tags list keeps listing them.'
     },
     {
       label: 'Stashes',
@@ -48,7 +53,7 @@
       label: 'Worktrees',
       on: () => app.showWorktrees,
       set: (v: boolean) => app.setShowWorktrees(v),
-      hint: 'Other worktrees in the graph: their uncommitted changes as rows of their own, their folder badges, and the commits only a detached worktree is on. The Worktrees row keeps listing them.'
+      hint: 'Other worktrees in the graph: their uncommitted changes as rows of their own, their folder badges, and the commits only a detached worktree is on. The Worktrees list keeps listing them.'
     }
   ];
   const included = $derived.by(() => {
@@ -60,15 +65,33 @@
         : 'Local branches only';
   });
 
-  const ROWS = [
-    ['worktrees', 'Worktrees', 'Every worktree of this repository and its status'],
-    ['branches', 'Branches', 'Local branches, most recently committed first'],
-    [
-      'pulls',
-      'Pull Requests',
-      "The repository's pull requests on GitHub, most recently updated first"
-    ],
-    ['tags', 'Tags', 'Tags, most recent first']
+  /** The main area's layouts (`ViewSettings.main`). */
+  const LAYOUTS = [
+    {
+      id: 'graph',
+      icon: GitGraph,
+      hint: {
+        title: 'Graph',
+        body: 'The graph alone. Selecting a commit keeps it so; opening a pull request, a worktree or the diff with the base brings the details back.'
+      }
+    },
+    {
+      id: 'split',
+      icon: Rows2,
+      hint: {
+        title: 'Graph and details',
+        body: 'The graph on top, the details of what you selected under it. Drag the divider to share the height.'
+      }
+    },
+    {
+      id: 'details',
+      icon: FileDiff,
+      hint: {
+        title: 'Details',
+        body: 'What you selected, its files and diffs, on the whole height. ↑↓ still walk the commits.',
+        command: 'Esc: back to the graph and details'
+      }
+    }
   ] as const;
   const COLUMNS = [
     ['date', 'Date'],
@@ -82,6 +105,18 @@
 <div
   class="flex min-h-9 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-2 py-1.5 text-xs"
 >
+  <Button
+    variant="ghost"
+    size="icon-xs"
+    class={app.view.sidebar ? 'bg-accent' : ''}
+    icon={PanelLeft}
+    aria-pressed={app.view.sidebar}
+    hint={{
+      title: app.view.sidebar ? 'Hide the sidebar' : 'Show the sidebar',
+      body: 'Worktrees, branches, pull requests and tags, one list at a time. Drag its edge to resize it.'
+    }}
+    onclick={() => app.setView({ sidebar: !app.view.sidebar })}
+  />
   <label class="flex items-center gap-1.5">
     <span class="text-muted-foreground">Repo</span>
     {#if app.repos.length > 1}
@@ -170,6 +205,7 @@
   </div>
 
   <div class="ml-auto flex items-center gap-1">
+    <Segmented options={LAYOUTS} value={app.view.main} onchange={(main) => app.setView({ main })} />
     <div class="relative">
       <Search
         class="pointer-events-none absolute top-1.5 left-1.5 size-3.5 text-muted-foreground"
@@ -207,27 +243,13 @@
             {...props}
             variant="ghost"
             size="icon-xs"
-            icon={Rows3}
-            hint="Choose the rows under the toolbar: worktrees, branches, pull requests, tags. Remembered across windows."
+            icon={Columns3}
+            hint="Choose the commit list's columns. Remembered across windows."
           />
         {/snippet}
       </Popover.Trigger>
       <Popover.Content class="w-60 p-1.5 text-xs" align="end">
-        <p class="px-1.5 py-1 font-semibold">Show rows</p>
-        {#each ROWS as [key, label, description] (key)}
-          <label class="flex items-start gap-2 rounded-sm px-1.5 py-1 hover:bg-accent">
-            <Checkbox
-              class="mt-px"
-              checked={app.view[key]}
-              onCheckedChange={(v) => app.setView({ [key]: !!v })}
-            />
-            <span>
-              <span class="block">{label}</span>
-              <span class="text-muted-foreground">{description}</span>
-            </span>
-          </label>
-        {/each}
-        <p class="mt-1 border-t px-1.5 pt-2 pb-1 font-semibold">Columns</p>
+        <p class="px-1.5 py-1 font-semibold">Columns</p>
         <div class="flex flex-wrap gap-x-3 px-1.5 py-1">
           {#each COLUMNS as [key, label] (key)}
             <label class="flex items-center gap-1.5">

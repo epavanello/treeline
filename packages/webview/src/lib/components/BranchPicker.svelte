@@ -14,6 +14,7 @@
   import BranchState from './BranchState.svelte';
   import RefCard from './RefCard.svelte';
   import RefName from './RefName.svelte';
+  import FilterPills, { type PillGroup } from './FilterPills.svelte';
   import Tip from './Tip.svelte';
 
   /**
@@ -44,17 +45,16 @@
   ]);
   /**
    * The filters on top: criteria combined (each group one choice, "Any" = not set), or "Like a row":
-   * that row's own filter. Either drives the ticked branches, kept up to date (see `app.rule`).
+   * that sidebar list's own filters. Either drives the ticked branches, kept up to date (see `app.rule`).
    */
   const github = $derived(app.pulls?.status === 'ok');
   const criteria = $derived(app.rule && !('follow' in app.rule) ? app.rule : {});
   const follow = $derived(app.rule && 'follow' in app.rule ? app.rule.follow : null);
-  type Pill = { value?: string; label: string; hint?: string; disabled?: boolean };
-  const GROUPS: { key: keyof RuleCriteria; label: string; pills: Pill[] }[] = $derived([
+  const GROUPS: PillGroup[] = $derived([
     {
       key: 'owner',
       label: 'Whose',
-      pills: [
+      options: [
         { label: 'Anyone' },
         { value: 'mine', label: 'Mine', hint: 'Branches whose own commits are mostly yours.' }
       ]
@@ -62,7 +62,7 @@
     {
       key: 'state',
       label: 'State',
-      pills: [
+      options: [
         { label: 'Any' },
         {
           value: 'unmerged',
@@ -80,7 +80,7 @@
     {
       key: 'pull',
       label: 'Pull request',
-      pills: [
+      options: [
         { label: 'Any' },
         ...[
           { value: 'open', label: 'Open', hint: 'It has an open pull request (drafts too).' },
@@ -98,7 +98,7 @@
         ].map((p) => ({
           ...p,
           disabled: !github,
-          hint: github ? p.hint : `${p.hint} Connect GitHub (Pull Requests row) first.`
+          hint: github ? p.hint : `${p.hint} Connect GitHub (Pull requests list) first.`
         }))
       ]
     }
@@ -107,17 +107,17 @@
     {
       value: 'branches',
       label: 'Branches',
-      hint: 'The branches the Branches row shows: change its filter there and the graph follows.'
+      hint: 'The branches the Branches list shows: change its filters there and the graph follows.'
     },
     {
       value: 'pulls',
       label: 'Pull Requests',
-      hint: "The branches of the pull requests the Pull Requests row shows, with that row's filter."
+      hint: "The branches of the pull requests the Pull requests list shows, with that list's filters."
     },
     {
       value: 'worktrees',
       label: 'Worktrees',
-      hint: "The branches checked out in the worktrees the Worktrees row shows, with that row's filter."
+      hint: "The branches checked out in the worktrees the Worktrees list shows, with that list's filters."
     }
   ] as const;
   const NAMES = {
@@ -161,26 +161,6 @@
     r.ref.worktree ? FolderGit2 : r.ref.kind === 'remote' ? Cloud : GitBranch;
 </script>
 
-{#snippet pill(p: Pill, on: boolean, pick: () => void)}
-  <Tip hint={p.hint} side="bottom">
-    {#snippet children(trigger)}
-      <button
-        {...trigger}
-        type="button"
-        disabled={p.disabled}
-        aria-pressed={on}
-        onclick={pick}
-        class={cn(
-          'rounded-full border px-2 py-px text-[12px] whitespace-nowrap hover:bg-accent disabled:pointer-events-none disabled:opacity-50',
-          on ? 'border-ring bg-accent font-medium' : 'border-input text-muted-foreground'
-        )}
-      >
-        {p.label}
-      </button>
-    {/snippet}
-  </Tip>
-{/snippet}
-
 <Popover.Root>
   <Popover.Trigger>
     {#snippet child({ props })}
@@ -215,30 +195,25 @@
           </button>
         {/if}
       </div>
-      {#each GROUPS as g (g.key)}
-        <div class="flex items-center gap-1">
-          <span class="w-24 shrink-0 text-[12px] text-muted-foreground">{g.label}</span>
-          <div class="flex flex-wrap gap-1">
-            {#each g.pills as p (p.label)}
-              {@render pill(p, !follow && criteria[g.key] === p.value, () =>
-                setCriterion(g.key, p.value)
-              )}
-            {/each}
-          </div>
-        </div>
-      {/each}
-      <div class="flex items-center gap-1 border-t pt-1.5">
-        <span class="w-24 shrink-0 text-[12px] text-muted-foreground">Or like the row</span>
-        <div class="flex flex-wrap gap-1">
-          {#each ROWS as r (r.value)}
-            {@render pill(
-              { ...r, disabled: r.value === 'pulls' && !github },
-              follow === r.value,
-              () => app.setRule(follow === r.value ? null : { follow: r.value })
-            )}
-          {/each}
-        </div>
-      </div>
+      <FilterPills
+        groups={[
+          ...GROUPS,
+          {
+            key: 'follow',
+            label: 'Or like a list',
+            options: ROWS.map((r) => ({ ...r, disabled: r.value === 'pulls' && !github }))
+          }
+        ]}
+        value={follow
+          ? { follow, owner: null, state: null, pull: null }
+          : { ...criteria, follow: null }}
+        onpick={(key, value) =>
+          key === 'follow'
+            ? app.setRule(
+                follow === value ? null : { follow: value as (typeof ROWS)[number]['value'] }
+              )
+            : setCriterion(key as keyof RuleCriteria, value)}
+      />
       {#if app.rule && app.ruleResult}
         <p class="rounded-sm bg-muted px-2 py-1 text-[12px]">
           {#if app.ruleResult.matched}

@@ -31,7 +31,8 @@ branch with main, review diffs with working language features, juggle worktrees 
    branch (default `origin/HEAD`, then origin/main, origin/master, main, master) via
    `rev-list --cherry-mark --left-only|--right-only HEAD...base`: commits whose changes are on both sides
    under different hashes (rebased, "Rebase and merge", cherry-picked) are `same`, not ahead/behind, and
-   counted in `Compare.same` ("≡ N already in <base>", dimmed rows). `Compare.rewritten` (at least 5 copies,
+   counted in `Compare.same` ("≡ N already in <base>", dimmed rows). Merge commits are never counted in ahead/behind
+   (git never marks a merge as a copy, so they'd keep a rebased-and-merged branch looking unmerged). `Compare.rewritten` (at least 5 copies,
    more copies than unique commits) means one side's history was rewritten: a warning, not ahead/behind.
    Worktree cards get the same comparison and their uncommitted files from `getWorktreeDetails`, preloaded
    one worktree at a time after each load and cached host-side until either HEAD moves. The CompareBar shows ↑ahead ↓behind, rows are tinted green (only on
@@ -43,16 +44,24 @@ branch with main, review diffs with working language features, juggle worktrees 
    (`git diff --quiet <rev> -- <path>`); "Diff" and "Compare with Working Tree" always do. For an old commit,
    "Open in Temporary Worktree" gives a real checkout in its own window.
 3. **Worktrees**: `Git.getWorktrees` is part of `GraphData`; branches checked out elsewhere get `Ref.worktree`
-   and show that worktree's status on their badge. Under the compare bar, `NavStrip` rows (pinned title and
-   action, chips scrolling under a fade, wheel scrolls sideways) list the worktrees (`WorktreeStrip`: click
+   and show that worktree's status on their badge. **Layout**: the toolbar on top; under it a resizable
+   **sidebar** (`Sidebar`, toggled from the toolbar; tab, width and visibility in `ViewSettings.sidebar/
+sideTab/sideSize`) showing one list at a time, and the main area (CompareBar, then graph and details
+   panel). Every list is a `SideList` (search field; its filters as `FilterPills`, opened with the filter
+   button and summed up as removable chips while closed, `app.sideFilters`; the count; a `tools` bar for
+   "Delete N"; then the items) of `SideRow`s (icon, name, age; a second line with where it stands;
+   `current` / `selected` / `faint`). The main area's layout is `ViewSettings.main` (`Segmented` in the
+   toolbar): the graph alone, graph over details, or the details alone (Esc: back to both); both panes stay
+   mounted and collapse (paneforge) so each keeps its scroll, and opening a PR, a worktree or the base diff
+   with the graph alone brings the details back (`app.showDetails()`). The lists: worktrees (`WorktreeList`: click
    opens its uncommitted changes in the details panel via `app.openWorktree()` (`worktreePanel`; diffs
    run with `repo` = that worktree's folder), `app.reveal()` jumps to a commit loading more history if needed; double-click opens;
    right-click `worktreeItems()` in `menus.ts`; its age is `lastActive()`, the later of its HEAD's
-   commit and `Worktree.created`: the birth time of the `.git` file `git worktree add` writes), the local branches and the tags (`RefStrip`, from
+   commit and `Worktree.created`: the birth time of the `.git` file `git worktree add` writes), the local branches and the tags (`RefList`, from
    `GraphData.heads/tags`, most recent first; local branches only, to keep the team's noise out). The toolbar's
    `BranchPicker` covers every branch (`heads` + `remoteHeads`). Its **filters** on top (`GraphRule` in `filters.ts`, `app.rule`, persisted in
-   `RepoView`): criteria as pills (`RuleCriteria`: owner, state, pull request; combined) or "like the
-   row" (`follow`: that row's own filter, live). While set, an `$effect` keeps `app.branches` =
+   `RepoView`): criteria as `FilterPills` (`RuleCriteria`: owner, state, pull request; combined) or "like a
+   list" (`follow`: that sidebar list's own filters, live). While set, an `$effect` keeps `app.branches` =
    `ruleBranches()`: both copies of every matching branch plus the compare base, listed "In the graph";
    ticking or hiding a branch by hand drops the rule. Branch chips, picker rows and graph badges
    share `BranchState` (`RefSummary.vsBase`: ahead/behind the compare base by hash, one
@@ -68,10 +77,10 @@ branch with main, review diffs with working language features, juggle worktrees 
    remote copy (its upstream, else `<remote>/<same name>`) are one chip; remote branches nobody has
    locally follow (dashed chips). `BranchState`'s cloud: filled = both (with upstream ↑↓), outline =
    remote only, crossed = local only (warning color when `upstream.gone`).
-   **Row filters** (`filters.ts`, pure and unit-tested; state in `app.branchFilter/worktreeFilter`, persisted
-   with the webview state): the Branches and Worktrees titles open a `FilterMenu` (scope local/remote/both,
-   owner, state; Pull Requests too), topped by a search field (`text`, `textMatches`: every word in a
-   name, case aside; shown as a chip in the row, never persisted). They filter the chips only, never the graph. The cleanup states (`CLEANUP`) add a
+   **List filters** (`filters.ts`, pure and unit-tested; state in `app.branchFilter/worktreeFilter`, persisted
+   with the webview state): each list's pills (scope local/remote/both, owner, state; Pull Requests too;
+   each group's options defined once, in its list) and its search field (`text`, `textMatches`: every word
+   in a name, case aside; never persisted; tags have a search only). They filter the list only, never the graph. The cleanup states (`CLEANUP`) add a
    "Delete N" / "Remove N" button running `deleteBranches` / `removeWorktrees`: one modal for the lot,
    saying what would be lost; `deletable()` / `removable()` keep the base, checked-out branches, the
    main and current worktrees out. **Branch details** (`getBranchDetails` → `Git.branchDetails`): the
@@ -86,10 +95,10 @@ branch with main, review diffs with working language features, juggle worktrees 
    (never guessed from one commit); "mine" compares it with `GraphData.user` (`git var GIT_AUTHOR_IDENT`).
    `AuthorAvatar` draws initials in a lane color picked from the name: the place where GitHub photos
    would go. `app.refLabel()` / `RefName` drop `origin/` from remote branch names (kept as a small
-   prefix with several remotes). Rows are toggled from the toolbar (`ViewSettings`, kept in
+   prefix with several remotes). The layout is `ViewSettings`, kept in
    the extension's `globalState`, which also holds the commit list's column visibility and widths:
    drag a header edge, double-click to reset; `DEFAULT_VIEW` in `shared` fills fields missing from older
-   saved settings).
+   saved settings.
    Their + runs `newWorktree`: a native QuickPick of free local branches, remote
    branches, and "new branch from <compare base>" (fetched first, `--no-track`) or from any branch; the name
    of a new branch is an InputBox validated with `git check-ref-format`. `addTag` suggests the next semver.
@@ -152,8 +161,8 @@ branch with main, review diffs with working language features, juggle worktrees 
    Matched to branches by head branch name (`pullsOf`), forks' PRs left out. A merged PR whose head is
    the branch's commit makes it merged (`isMerged`): squash merges, which git alone can't see.
    Shown in `RefCard` (`PullCard`), on chips (`PullBadge`), as a state icon in graph badges
-   (`RefBadge`, open/draft only) and in the branch menus (`pullItems`). **Pull Requests row**
-   (`PullStrip`, a `NavStrip` under Branches; "Connect GitHub" when no account can read them):
+   (`RefBadge`, open/draft only) and in the branch menus (`pullItems`). **Pull requests list**
+   (`PullList`, a sidebar tab shown unless the repo isn't on GitHub; "Connect GitHub" when no account can read them):
    `PullFilter` in `filters.ts` (whose: mine / waiting for my review, by `PullRequests.viewer`; state;
    branch on this machine, `pullRow`; needing work from its author). Click = its head revealed
    (quietly when the graph lacks it) and `app.openPull()`: the PR in the details panel
@@ -219,9 +228,10 @@ packages/
     src/lib/fileTree.ts     changed files grouped by folder, single-folder chains merged (unit-tested)
     src/lib/rpc.ts          typed Proxy over postMessage (`host.getGraph(q)` …)
     src/lib/menus.ts        context menus as data
-    src/lib/components/     CommitList, GraphSvg, DetailsPanel, Toolbar, CompareBar, NavStrip (+ its rows
-                            WorktreeStrip, RefStrip, PullStrip), BranchPicker (the branch filter), RefCard,
-                            BranchState, MultiFilter (authors, base), FilterMenu (row filters),
+    src/lib/components/     CommitList, GraphSvg, DetailsPanel, Toolbar, CompareBar, Sidebar (its lists
+                            WorktreeList, RefList, PullList on SideList + SideRow), FilterPills (every
+                            filter as pills), Segmented, BranchPicker (the branch filter), RefCard,
+                            BranchState, MultiFilter (authors, base),
                             AuthorAvatar/AuthorStack, RefName, PullBadge/PullCard, ActionMenu,
                             RefBadge, WorktreeState, Tip
     preview/                runs the webview in a plain browser with a mocked host; `?scene=branches|
