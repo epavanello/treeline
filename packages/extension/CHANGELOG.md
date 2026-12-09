@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1
+
+- In the changed-files tree, open folders stay pinned at the top, stacked by depth, while their files scroll by: you always see where the file you are looking at lives.
+
 ## 0.16.0
 
 - A new layout: worktrees, branches, pull requests and tags move from the rows under the toolbar to a sidebar on the left, one list at a time, with room for each item's state on a second line. Resize it, or hide it from the toolbar.

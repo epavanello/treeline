@@ -576,10 +576,12 @@
           {#snippet folder(dir: Dir, depth: number)}
             {#each dir.dirs as sub (sub.path)}
               {@const expanded = !collapsed.has(sub.path)}
+              <!-- Each open folder's row sticks under its parents' while its files scroll by -->
               <li>
                 <button
-                  class="flex w-full items-center gap-1 py-0.5 pr-3 text-left text-muted-foreground hover:bg-accent"
-                  style="padding-left: {8 + depth * 14}px"
+                  class="sticky flex h-6 w-full items-center gap-1 bg-card pr-3 text-left text-muted-foreground hover:shadow-[inset_0_0_0_100vmax_var(--accent)]"
+                  style="padding-left: {8 + depth * 14}px; top: {depth * 24}px; z-index: {20 -
+                    depth}"
                   title={sub.path}
                   onclick={() => (expanded ? collapsed.add(sub.path) : collapsed.delete(sub.path))}
                 >
@@ -595,10 +597,10 @@
                     </span>
                   {/if}
                 </button>
+                {#if expanded}
+                  <ul>{@render folder(sub, depth + 1)}</ul>
+                {/if}
               </li>
-              {#if expanded}
-                {@render folder(sub, depth + 1)}
-              {/if}
             {/each}
             {#each dir.files as f (f.path)}
               {@render fileRow(f, depth, false)}
