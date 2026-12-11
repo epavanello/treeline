@@ -110,8 +110,21 @@ class App {
   compareFiles = $state<FileChange[] | null>(null);
   /** Another worktree's uncommitted changes, shown in the details panel (its chip was clicked). */
   worktreePanel = $state<{ worktree: Worktree; files: FileChange[] } | null>(null);
-  /** Everything that changed since HEAD forked from the base, working tree included. */
-  branchDiff = $state<{ base: string; mergeBase: string; files: FileChange[] } | null>(null);
+  /**
+   * A branch's whole diff against the compare base, from where it forked (`from`) to its tip (`to`).
+   * `ref` null: HEAD, working tree included (`to` UNCOMMITTED). `mergedBy`: already merged, `from` is
+   * the base before that merge. `files` null while they load.
+   */
+  branchDiff = $state<{
+    ref: Ref | null;
+    /** Another worktree's branch: run in its folder, its uncommitted changes included. */
+    worktree?: Worktree;
+    base: string;
+    from: string;
+    to: string;
+    mergedBy?: string;
+    files: FileChange[] | null;
+  } | null>(null);
   /**
    * A pull request's changes, as GitHub shows them: from where its head forked from its base
    * (`from`) to its head (`to`). `files` null while they load.
@@ -751,8 +764,13 @@ class App {
           if (row) this.selected = row;
           void this.showWorktreeChanges(still);
         } else this.closeDetails();
-      } else if (this.branchDiff) void this.openBranchDiff();
-      else if (this.pullPanel) {
+      } else if (this.branchDiff) {
+        const { ref: was, worktree: w } = this.branchDiff;
+        const ref = was && this.findBranch(was.name);
+        const wt = w && data.worktrees.find((x) => x.path === w.path && x.branch === w.branch);
+        if ((was && !ref) || (w && !wt)) this.closeDetails();
+        else void this.openBranchDiff(ref || undefined, true, wt);
+      } else if (this.pullPanel) {
         // A pull request's commits don't change with the repository: new pushes come with loadPulls
       } else if (this.selected) {
         const find = (c: Commit | null) => c && data.commits.find((x) => x.hash === c.hash);
@@ -887,15 +905,112 @@ class App {
     this.worktreePanel = { worktree: w, files: details.files };
   }
 
-  /** Opens (or refreshes) the "everything since I forked from the base" file list. */
-  async openBranchDiff() {
-    const c = this.data?.compare;
-    if (!this.repo || !c?.mergeBase) return;
-    this.showDetails();
-    const files = await host.compare(this.repo, c.mergeBase, UNCOMMITTED);
-    this.selected = this.compareWith = this.details = this.compareFiles = this.worktreePanel = null;
-    this.pullPanel = null;
-    this.branchDiff = { base: c.base, mergeBase: c.mergeBase, files };
+  /**
+   * The branch a commit is the tip of, for its whole diff: a local one first, never the base
+   * (nor its local copy).
+   */
+  branchAt(commit: Commit | null): Ref | undefined {
+    const d = this.data;
+    if (!commit || !d?.compare) return undefined;
+    const tips = [...d.heads, ...d.remoteHeads].filter(
+      (r) => r.hash === commit.hash && !isBase(r, d.compare!.base)
+    );
+    return (tips.find((r) => r.ref.kind === 'head') ?? tips[0])?.ref;
+  }
+
+  /** The checked-out branch. */
+  isCurrent(ref: Ref) {
+    return ref.kind === 'head' && ref.name === this.data?.currentBranch;
+  }
+
+  /** A local or remote branch the graph knows, by name. */
+  findBranch(name: string): Ref | undefined {
+    const d = this.data;
+    return [...(d?.heads ?? []), ...(d?.remoteHeads ?? [])].find((r) => r.ref.name === name)?.ref;
+  }
+
+  /**
+   * Opens (or refreshes) a branch's whole diff against the compare base: everything since it forked.
+   * No `ref`: HEAD's, uncommitted changes included, the graph's selection gone (the compare bar's
+   * Diff). The checked-out branch: the same, its tip staying selected. Another branch: its commits
+   * only, its tip staying selected; checked out in another `worktree`: run in its folder, its
+   * uncommitted changes included. `refresh`: the same diff again after a reload, the files shown
+   * until the new ones come.
+   */
+  async openBranchDiff(ref?: Ref, refresh = false, worktree?: Worktree) {
+    const [repo, c] = [this.repo, this.data?.compare];
+    if (!repo || !c?.mergeBase) return;
+    if (!refresh) this.showDetails();
+    this.compareWith =
+      this.details =
+      this.compareFiles =
+      this.worktreePanel =
+      this.pullPanel =
+        null;
+    if (worktree?.current) worktree = undefined;
+    if (ref && worktree) {
+      const kept = this.branchDiff?.worktree?.path === worktree.path ? this.branchDiff.files : null;
+      const at = worktree.path;
+      this.branchDiff = { ref, worktree, base: c.base, from: '', to: UNCOMMITTED, files: kept };
+      const still = () => this.repo === repo && this.branchDiff?.worktree?.path === at;
+      try {
+        const range = await host.branchRange(at, 'HEAD', c.base);
+        const files = await host.compare(at, range.from, UNCOMMITTED);
+        if (still())
+          this.branchDiff = { ref, worktree, base: c.base, ...range, to: UNCOMMITTED, files };
+      } catch (e) {
+        if (!still()) return;
+        this.branchDiff = null;
+        this.flash(`Couldn't get the changes of ${ref.name}: ${(e as Error).message}`);
+      }
+      return;
+    }
+    if (!ref || this.isCurrent(ref)) {
+      const files = await host.compare(repo, c.mergeBase, UNCOMMITTED);
+      if (repo !== this.repo) return;
+      if (!ref) this.selected = null;
+      this.branchDiff = {
+        ref: ref ?? null,
+        base: c.base,
+        from: c.mergeBase,
+        to: UNCOMMITTED,
+        files
+      };
+      return;
+    }
+    const kept = this.branchDiff?.ref?.name === ref.name ? this.branchDiff.files : null;
+    this.branchDiff = { ref, base: c.base, from: '', to: '', files: kept };
+    const still = () => this.repo === repo && this.branchDiff?.ref?.name === ref.name;
+    try {
+      const range = await host.branchRange(repo, ref.name, c.base);
+      const files = range.from === range.to ? [] : await host.compare(repo, range.from, range.to);
+      if (still()) this.branchDiff = { ref, base: c.base, ...range, files };
+    } catch (e) {
+      if (!still()) return;
+      this.branchDiff = null;
+      this.flash(`Couldn't get the changes of ${ref.name}: ${(e as Error).message}`);
+    }
+  }
+
+  /**
+   * A branch was clicked in the sidebar: its tip selected in the graph and, unless it is the base or
+   * has nothing of its own, all it changed since it forked from the base in the details panel
+   * (uncommitted changes included when it is checked out somewhere).
+   */
+  async showBranch(r: RefSummary) {
+    const base = this.data?.compare?.base;
+    if (!base || isBase(r, base)) return this.reveal(r.hash);
+    await this.reveal(r.hash, true);
+    if (this.selected?.hash !== r.hash) this.selected = null;
+    // Checked out in another worktree: from its folder, its uncommitted changes included
+    const w = this.data?.worktrees.find((x) => x.path === r.ref.worktree);
+    await this.openBranchDiff(r.ref, false, w);
+    // Nothing of its own: its last commit says more than an empty list
+    const b = this.branchDiff;
+    if (b?.ref?.name === r.ref.name && b.files?.length === 0 && this.selected) {
+      this.branchDiff = null;
+      void this.select(this.selected);
+    }
   }
 
   /** A worktree as its branch (what its chip and card show), or its commit when detached. */

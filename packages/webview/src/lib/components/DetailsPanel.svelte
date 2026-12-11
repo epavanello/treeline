@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ago, UNCOMMITTED, type FileChange, type Ref } from '@treeline/shared';
+  import { ago, UNCOMMITTED, type FileChange, type Ref, type Worktree } from '@treeline/shared';
   import {
     ChevronRight,
     Copy,
@@ -56,13 +56,13 @@
       : wt
         ? wt.files
         : branch
-          ? branch.files
+          ? (branch.files ?? [])
           : comparing
             ? app.compareFiles!
             : (d?.files ?? [])
   );
   /** Where the files live: another worktree's folder, or the repository the graph shows. */
-  const repo = $derived(wt ? wt.worktree.path : app.repo);
+  const repo = $derived(wt ? wt.worktree.path : (branch?.worktree?.path ?? app.repo));
   const other = $derived(!!(pull || wt || branch || comparing));
   const uncommitted = $derived(!other && app.selected?.hash === UNCOMMITTED);
   /** A commit's details, once loaded (not while another one's are still shown). */
@@ -74,7 +74,7 @@
   const range = $derived.by((): { from: string; to: string } => {
     if (pull) return { from: pull.from, to: pull.to };
     if (wt) return { from: 'HEAD', to: UNCOMMITTED };
-    if (branch) return { from: branch.mergeBase, to: UNCOMMITTED };
+    if (branch) return { from: branch.from, to: branch.to };
     const sel = app.selected!;
     if (comparing) {
       const commits = app.data!.commits;
@@ -87,6 +87,64 @@
     if (sel.stashBase) return { from: sel.stashBase, to: sel.hash };
     return { from: sel.parents[0] ?? '', to: sel.hash };
   });
+
+  /**
+   * The "This commit | Branch" switch: the branch whose whole diff the panel can show instead of
+   * what it shows (a branch's tip commit, the uncommitted changes of the checked-out branch or of
+   * another worktree's), and how to go back. Undefined: no switch.
+   */
+  const scope = $derived.by(
+    (): { ref: Ref; alone: 'commit' | 'uncommitted'; worktree?: Worktree } | undefined => {
+      const d = app.data;
+      if (!d?.compare) return undefined;
+      if (branch?.worktree && branch.ref)
+        return { ref: branch.ref, alone: 'uncommitted', worktree: branch.worktree };
+      if (branch?.ref && app.selected)
+        return {
+          ref: branch.ref,
+          alone: app.selected.hash === UNCOMMITTED ? 'uncommitted' : 'commit'
+        };
+      if (wt?.worktree.branch) {
+        const ref = app.findBranch(wt.worktree.branch);
+        return ref && { ref, alone: 'uncommitted', worktree: wt.worktree };
+      }
+      if (uncommitted && d.currentBranch) {
+        const ref = app.findBranch(d.currentBranch);
+        return ref && { ref, alone: 'uncommitted' };
+      }
+      const ref = commit ? app.branchAt(app.selected) : undefined;
+      return ref && { ref, alone: 'commit' };
+    }
+  );
+  const SCOPES = $derived([
+    scope?.alone === 'uncommitted'
+      ? {
+          id: 'alone' as const,
+          icon: FilePen,
+          label: 'Uncommitted',
+          hint: 'The uncommitted changes alone, against the last commit'
+        }
+      : {
+          id: 'alone' as const,
+          icon: GitCommitHorizontal,
+          label: 'Commit',
+          hint: 'The changes of this commit alone'
+        },
+    {
+      id: 'branch' as const,
+      icon: GitCompare,
+      label: 'Branch',
+      hint: `Everything ${scope ? app.refLabel(scope.ref).name : 'the branch'} changed since it forked from ${app.data?.compare?.base ?? 'the base'}${scope?.alone === 'uncommitted' ? ', uncommitted changes included' : ''}: what its pull request shows`
+    }
+  ]);
+  function setScope(to: 'alone' | 'branch') {
+    if (!scope) return;
+    if (to === 'branch' && !branch) void app.openBranchDiff(scope.ref, false, scope.worktree);
+    else if (to === 'alone' && branch) {
+      if (scope.worktree) void app.showWorktreeChanges(scope.worktree);
+      else if (app.selected) void app.select(app.selected);
+    }
+  }
 
   const totals = $derived(
     files.reduce((t, f) => ({ add: t.add + (f.additions ?? 0), del: t.del + (f.deletions ?? 0) }), {
@@ -248,7 +306,9 @@
       <span class="shrink-0 text-muted-foreground">uncommitted changes</span>
     {:else if branch}
       <GitCompare class="size-3.5 shrink-0" />
-      <span class="truncate font-semibold">Changes vs {branch.base}</span>
+      <span class="truncate font-semibold"
+        >{branch.ref ? app.refLabel(branch.ref).name : 'Changes'} vs {branch.base}</span
+      >
     {:else if comparing}
       <GitCompare class="size-3.5 shrink-0" />
       <span class="truncate font-semibold">
@@ -274,6 +334,9 @@
       </span>
     {/if}
     <div class="ml-auto"></div>
+    {#if scope}
+      <Segmented options={SCOPES} value={branch ? 'branch' : 'alone'} onchange={setScope} />
+    {/if}
     <Segmented
       options={VIEWS}
       value={app.view.files}
@@ -366,6 +429,61 @@
               >
             </dd>
           </dl>
+        {:else if branch?.ref}
+          {@const name = app.refLabel(branch.ref).name}
+          <dl class={LEGEND}>
+            <dt><GitCompare class="size-3.5" /></dt>
+            <dd>
+              <span class="font-semibold">
+                Everything {name} changed since it forked from {branch.base}
+              </span>
+              <span class={SUB}>
+                {branch.worktree
+                  ? `checked out in ${folderName(branch.worktree.path)}: its uncommitted changes included`
+                  : branch.to === UNCOMMITTED
+                    ? 'checked out here: uncommitted changes included'
+                    : branch.mergedBy
+                      ? 'already merged: its changes as its merge brought them in'
+                      : 'its commits only: what its pull request shows'}
+              </span>
+            </dd>
+            {#if branch.files}
+              <dt><GitMerge class="size-3.5" /></dt>
+              <dd>
+                {@render commitLink(branch.from)}
+                <span class={SUB}>the fork point{branch.mergedBy ? ', before its merge' : ''}</span>
+              </dd>
+              {#if branch.mergedBy}
+                <dt><GitMerge class="size-3.5" /></dt>
+                <dd>
+                  {@render commitLink(branch.mergedBy)}
+                  <span class={SUB}>the merge that brought it into {branch.base}</span>
+                </dd>
+              {/if}
+              {#if branch.to !== UNCOMMITTED}
+                <dt><GitCommitHorizontal class="size-3.5" /></dt>
+                <dd>
+                  {@render commitLink(branch.to)}
+                  <span class={SUB}>its tip</span>
+                </dd>
+              {/if}
+              {#if branch.from === branch.to}
+                <dt></dt>
+                <dd class="text-xs text-muted-foreground">
+                  Nothing of its own: {branch.base} has all of it.
+                </dd>
+              {/if}
+            {:else}
+              <dt><LoaderCircle class="size-3.5 animate-spin" /></dt>
+              <dd class="text-xs text-muted-foreground">Loading its changes…</dd>
+            {/if}
+            <ClaudeSessions branches={[app.sessionBranch(branch.ref)]} worktree={branch.worktree} />
+            <dt><FileDiff class="size-3.5" /></dt>
+            <dd class="text-[12px] text-muted-foreground">
+              Diffs open on your working files when they match its tip, so Go to Definition, errors
+              and links work.
+            </dd>
+          </dl>
         {:else if branch}
           <dl class={LEGEND}>
             <dt><GitCompare class="size-3.5" /></dt>
@@ -377,7 +495,7 @@
             </dd>
             <dt><GitMerge class="size-3.5" /></dt>
             <dd>
-              {@render commitLink(branch.mergeBase)}
+              {@render commitLink(branch.from)}
               <span class={SUB}>the fork point</span>
             </dd>
             <ClaudeSessions
@@ -609,7 +727,7 @@
           {#snippet list()}
             <div class="h-full overflow-auto" bind:this={right}>
               <!-- A pull request's range is known once its head is here (it may be fetched first) -->
-              {#if app.view.files === 'diff' && repo && (!pull || pull.files)}
+              {#if app.view.files === 'diff' && repo && (!pull || pull.files) && (!branch || branch.files)}
                 <DiffView
                   {repo}
                   {...range}

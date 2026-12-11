@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.0
+
+- Clicking a branch in the sidebar shows everything it changed since it forked from the compare base, as its pull request would, with its tip selected in the graph. Branches already merged show the changes their merge brought in.
+- When the selected commit is a branch's tip, a Commit | Branch switch in the details panel goes from that commit's changes to the whole branch's and back.
+- A worktree's uncommitted changes get an Uncommitted | Branch switch too: the whole branch against the base, its uncommitted changes included (what its pull request will show after the next commit). A branch checked out in another worktree, clicked in the sidebar, includes them as well.
+
 ## 0.16.1
 
 - In the changed-files tree, open folders stay pinned at the top, stacked by depth, while their files scroll by: you always see where the file you are looking at lives.

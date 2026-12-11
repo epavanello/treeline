@@ -91,6 +91,7 @@ export class GraphPanel {
       getPullRequests: (repo, fresh) =>
         timed(`pull requests of ${path.basename(repo)}`, pulls.get(repo, fresh)),
       connectGitHub: (repo) => pulls.get(repo, true, true),
+      branchRange: (repo, ref, base) => git.branchRange(repo, ref, base),
       pullRange: (repo, remote, pr) =>
         timed(`pull request #${pr.number}`, git.pullRange(repo, remote, pr)),
       openUrl: async (url) => {

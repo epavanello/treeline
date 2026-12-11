@@ -452,6 +452,31 @@ describe('branchDetails', () => {
   });
 });
 
+describe('branchRange', () => {
+  const sh = (...args: string[]) => execFileSync('git', args, { cwd: dir }).toString().trim();
+
+  it("spans a branch's own changes, merged or not", async () => {
+    // Not merged: from where it forked to its tip
+    expect(await git.branchRange(dir, 'refs/heads/topic', 'origin/main')).toEqual({
+      from: sh('merge-base', 'origin/main', 'topic'),
+      to: sh('rev-parse', 'topic')
+    });
+    // Merged with a merge commit: from the base before that merge
+    const merge = sh('rev-parse', ':/Merge feature');
+    expect(await git.branchRange(dir, 'refs/heads/feature', 'origin/main')).toEqual({
+      from: sh('merge-base', `${merge}^1`, 'feature'),
+      to: sh('rev-parse', 'feature'),
+      mergedBy: merge
+    });
+    // The base itself: nothing of its own
+    const main = sh('rev-parse', 'origin/main');
+    expect(await git.branchRange(dir, 'refs/remotes/origin/main', 'origin/main')).toEqual({
+      from: main,
+      to: main
+    });
+  });
+});
+
 describe('worktreeDetails', () => {
   it("tells whether a worktree's commit is kept on another ref", async () => {
     const { dir: repo, git: sh } = createFixtureRepo();

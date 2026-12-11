@@ -157,13 +157,14 @@
           size="xs"
           class={toggle}
           icon={FileDiff}
-          aria-pressed={!!app.branchDiff}
+          aria-pressed={!!app.branchDiff && !app.branchDiff.ref}
           hint={{
             title: `Everything changed vs ${c.base}`,
             body: `Lists every file changed since ${head} forked from ${c.base}, uncommitted changes included: what the pull request will show. Diffs open on your real files, so Go to Definition, errors and links work.`
           }}
           disabled={!c.mergeBase}
-          onclick={() => (app.branchDiff ? app.closeDetails() : app.openBranchDiff())}
+          onclick={() =>
+            app.branchDiff && !app.branchDiff.ref ? app.closeDetails() : app.openBranchDiff()}
         >
           Diff
         </Button>

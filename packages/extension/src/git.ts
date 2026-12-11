@@ -473,19 +473,49 @@ export class Git {
       ]);
       return { authors: ahead, unique: +unique };
     }
-    // Everything is on the base. The oldest commit of the base's mainline that contains the branch
-    // is the merge that brought it in, unless the branch sits on that mainline itself (it never had
-    // commits of its own, or was fast-forwarded): then nothing tells its commits from the base's
+    const merge = await this.mergedBy(repo, ref, base);
+    if (!merge) return { authors: [], unique: 0 };
+    return { authors: await authorsOf(`${merge}^1..${ref}`), mergedBy: merge, unique: 0 };
+  }
+
+  /**
+   * For a branch the base has all of: the merge commit that brought it in. The oldest commit of the
+   * base's mainline that contains the branch, unless the branch sits on that mainline itself (it
+   * never had commits of its own, or was fast-forwarded): then nothing tells its commits from the
+   * base's, and there is none.
+   */
+  private async mergedBy(repo: string, ref: string, base: string) {
     const merge = lines(
       await this.try(
         this.exec(repo, ['rev-list', '--first-parent', '--ancestry-path', `${ref}..${base}`, '--']),
         ''
       )
     ).pop();
-    if (!merge) return { authors: [], unique: 0 };
+    if (!merge) return undefined;
     const [tip, before] = lines(await this.exec(repo, ['rev-parse', ref, `${merge}^1`]));
-    if (tip === before) return { authors: [], unique: 0 };
-    return { authors: await authorsOf(`${merge}^1..${ref}`), mergedBy: merge, unique: 0 };
+    return tip === before ? undefined : merge;
+  }
+
+  /**
+   * A branch's whole diff against `base`, as a pull request would show it: from where it forked to
+   * its tip. Once merged, from the base as it was before the merge that brought it in (`mergedBy`).
+   * `from` equals `to` when nothing tells its changes from the base's.
+   */
+  async branchRange(
+    repo: string,
+    ref: string,
+    base: string
+  ): Promise<{ from: string; to: string; mergedBy?: string }> {
+    const to = (await this.exec(repo, ['rev-parse', `${ref}^{commit}`])).trim();
+    const ahead = await this.exec(repo, ['rev-list', '--count', `${base}..${to}`, '--']);
+    if (+ahead) {
+      const from = (await this.exec(repo, ['merge-base', base, to])).trim();
+      return { from, to };
+    }
+    const merge = await this.mergedBy(repo, to, base);
+    if (!merge) return { from: to, to };
+    const from = (await this.exec(repo, ['merge-base', `${merge}^1`, to])).trim();
+    return { from, to, mergedBy: merge };
   }
 
   /** A worktree (any folder of this repository) compared with `base`, and what it hasn't committed. */

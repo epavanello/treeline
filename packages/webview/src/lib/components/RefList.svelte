@@ -231,7 +231,9 @@
           {#snippet details()}
             <RefCard
               {r}
-              footer="Click: show it in the graph · Right-click: {kind === 'heads'
+              footer="Click: {kind === 'heads'
+                ? 'its changes since it forked from the base'
+                : 'show it in the graph'} · Right-click: {kind === 'heads'
                 ? 'pull, push and more'
                 : 'tag actions'}"
             />
@@ -244,7 +246,7 @@
                 selected={app.selected?.hash === r.hash}
                 faint={r.ref.kind === 'remote'}
                 aside={since(r.date)}
-                onclick={() => app.reveal(r.hash)}
+                onclick={() => (kind === 'heads' ? app.showBranch(r) : app.reveal(r.hash))}
                 oncontextmenu={(e) =>
                   open(e, menuItems({ kind: 'ref', ref: r.ref, commit: refCommit(r) }))}
               >

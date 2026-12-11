@@ -501,6 +501,15 @@ export interface HostApi {
    * base, and its head. A head that isn't here is fetched from `remote` (`refs/pull/<n>/head`).
    */
   pullRange(repo: string, remote: string, pr: PullRequest): Promise<{ from: string; to: string }>;
+  /**
+   * A branch's whole diff against `base`, as a pull request would show it: from where it forked to
+   * its tip; once merged, from the base before its merge (`mergedBy`). `from` = `to`: nothing of its own.
+   */
+  branchRange(
+    repo: string,
+    ref: string,
+    base: string
+  ): Promise<{ from: string; to: string; mergedBy?: string }>;
   /** Claude Code sessions that ran in these folders (a repository's worktrees), most recent first. */
   getClaudeSessions(folders: string[]): Promise<ClaudeSession[]>;
   /** Opens it again: in the desktop app when it ran there, else `claude --resume` in a terminal. */

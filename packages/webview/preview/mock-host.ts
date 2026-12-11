@@ -214,6 +214,14 @@ const summaries = new Map<string, string>();
         const pr = args[2] as PullRequest;
         return reply(id, { from: fixture.graph.compare?.mergeBase ?? '', to: pr.headOid }, 400);
       }
+      case 'branchRange': {
+        // From the fixture's fork point to the branch's tip
+        const name = args[1] as string;
+        const r = [...fixture.graph.heads, ...fixture.graph.remoteHeads].find(
+          (h) => h.ref.name === name
+        );
+        return reply(id, { from: fixture.graph.compare?.mergeBase ?? '', to: r?.hash ?? '' }, 300);
+      }
       case 'getRepoView':
         return reply(id, repoView);
       case 'setRepoView':
