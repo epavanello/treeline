@@ -83,80 +83,85 @@
         No Git repository found in this workspace.
       </div>
     {:else}
-      <Resizable.PaneGroup
-        direction="horizontal"
-        class="min-h-0 flex-1"
-        onLayoutChange={(l) => {
-          if (l.length === 2) app.setView({ sideSize: Math.round(l[0]) });
-        }}
-      >
-        {#if app.view.sidebar}
-          <Resizable.Pane order={1} defaultSize={app.view.sideSize} minSize={10} maxSize={50}>
-            <Sidebar />
-          </Resizable.Pane>
-          <Resizable.Handle />
-        {/if}
-        <Resizable.Pane order={2}>
-          <div class="flex h-full min-w-0 flex-col">
-            <CompareBar />
-            {#if app.notice}
-              {@const n = app.notice}
-              <div class="flex items-center gap-2 border-b px-3 py-1 text-xs text-muted-foreground">
-                {#if n.busy}<LoaderCircle class="size-3.5 shrink-0 animate-spin" />{/if}
-                <span>{n.text}</span>
-                {#if n.action}
-                  <Button variant="outline" size="xs" class="h-6" onclick={() => n.action!.run()}>
-                    {n.action.label}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    class="ml-auto"
-                    icon={X}
-                    hint="Dismiss"
-                    onclick={() => (app.notice = null)}
-                  />
-                {/if}
-              </div>
-            {/if}
-            {#if app.error}
-              <div class="border-b px-3 py-2 text-xs text-destructive">{app.error}</div>
-            {/if}
-            <Resizable.PaneGroup
-              direction="vertical"
-              class="min-h-0 flex-1"
-              onLayoutChange={(l) => {
-                if (l.length === 2 && main === 'split' && l[0] > 0 && l[1] > 0)
-                  app.setView({ detailsSize: Math.round(l[1]) });
-              }}
-            >
-              <Resizable.Pane
-                order={1}
-                bind:this={graphPane}
-                minSize={10}
-                collapsible
-                collapsedSize={0}
+      <div class="flex min-h-0 flex-1">
+        {#if !app.view.sidebar}<Sidebar rail />{/if}
+        <Resizable.PaneGroup
+          direction="horizontal"
+          class="min-w-0 flex-1"
+          onLayoutChange={(l) => {
+            if (l.length === 2) app.setView({ sideSize: Math.round(l[0]) });
+          }}
+        >
+          {#if app.view.sidebar}
+            <Resizable.Pane order={1} defaultSize={app.view.sideSize} minSize={10} maxSize={50}>
+              <Sidebar />
+            </Resizable.Pane>
+            <Resizable.Handle />
+          {/if}
+          <Resizable.Pane order={2}>
+            <div class="flex h-full min-w-0 flex-col">
+              <CompareBar />
+              {#if app.notice}
+                {@const n = app.notice}
+                <div
+                  class="flex items-center gap-2 border-b px-3 py-1 text-xs text-muted-foreground"
+                >
+                  {#if n.busy}<LoaderCircle class="size-3.5 shrink-0 animate-spin" />{/if}
+                  <span>{n.text}</span>
+                  {#if n.action}
+                    <Button variant="outline" size="xs" class="h-6" onclick={() => n.action!.run()}>
+                      {n.action.label}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      class="ml-auto"
+                      icon={X}
+                      hint="Dismiss"
+                      onclick={() => (app.notice = null)}
+                    />
+                  {/if}
+                </div>
+              {/if}
+              {#if app.error}
+                <div class="border-b px-3 py-2 text-xs text-destructive">{app.error}</div>
+              {/if}
+              <Resizable.PaneGroup
+                direction="vertical"
+                class="min-h-0 flex-1"
+                onLayoutChange={(l) => {
+                  if (l.length === 2 && main === 'split' && l[0] > 0 && l[1] > 0)
+                    app.setView({ detailsSize: Math.round(l[1]) });
+                }}
               >
-                <CommitList bind:scroller />
-              </Resizable.Pane>
-              {#if app.hasDetails}
-                <Resizable.Handle class={main === 'split' ? '' : 'hidden'} />
                 <Resizable.Pane
-                  order={2}
-                  bind:this={detailsPane}
-                  defaultSize={app.view.detailsSize}
-                  minSize={15}
+                  order={1}
+                  bind:this={graphPane}
+                  minSize={10}
                   collapsible
                   collapsedSize={0}
                 >
-                  <!-- Hidden behind the graph: not loading diffs nobody sees -->
-                  {#if main !== 'graph'}<DetailsPanel />{/if}
+                  <CommitList bind:scroller />
                 </Resizable.Pane>
-              {/if}
-            </Resizable.PaneGroup>
-          </div>
-        </Resizable.Pane>
-      </Resizable.PaneGroup>
+                {#if app.hasDetails}
+                  <Resizable.Handle class={main === 'split' ? '' : 'hidden'} />
+                  <Resizable.Pane
+                    order={2}
+                    bind:this={detailsPane}
+                    defaultSize={app.view.detailsSize}
+                    minSize={15}
+                    collapsible
+                    collapsedSize={0}
+                  >
+                    <!-- Hidden behind the graph: not loading diffs nobody sees -->
+                    {#if main !== 'graph'}<DetailsPanel />{/if}
+                  </Resizable.Pane>
+                {/if}
+              </Resizable.PaneGroup>
+            </div>
+          </Resizable.Pane>
+        </Resizable.PaneGroup>
+      </div>
     {/if}
   </div>
 </Tooltip.Provider>

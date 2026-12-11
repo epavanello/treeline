@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0
+
+- Hiding the sidebar leaves a thin strip of its icons: one click brings it back, or opens it straight on worktrees, branches, pull requests or tags. More room for a diff, the sidebar a click away.
+
 ## 0.17.0
 
 - Clicking a branch in the sidebar shows everything it changed since it forked from the compare base, as its pull request would, with its tip selected in the graph. Branches already merged show the changes their merge brought in.
