@@ -2,7 +2,7 @@
   "name": "treeline",
   "displayName": "Treeline — Git Graph",
   "description": "A fast, minimal Git Graph for VS Code and Cursor, built for branches, worktrees and reviews.",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "publisher": "epavanello",
   "license": "MIT",
   "author": "Emanuele Pavanello",
@@ -58,6 +58,11 @@
     "configuration": {
       "title": "Treeline",
       "properties": {
+        "treeline.lockEditorGroup": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Lock the editor group the Git Graph tab opens in, so files and diffs opened from it open in the group beside it instead of replacing it. Turn it off to open them in the graph's own group, as tabs next to it. Applies the next time the Git Graph tab opens."
+        },
         "treeline.claude.enabled": {
           "type": "boolean",
           "default": true,

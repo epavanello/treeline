@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.0
+
+- New setting `treeline.lockEditorGroup`: turn it off to keep the Git Graph tab's editor group unlocked, so files and diffs opened from the graph open next to it in the same group instead of in the group beside it.
+
 ## 0.19.0
 
 - "Changes from Here to Now" on a commit's menu, or Shift+click on the commit: every change from that commit (included) to now, uncommitted changes included, in the details panel. Handy at the end of a pull request to review the last few commits together.

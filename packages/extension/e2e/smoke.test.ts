@@ -82,6 +82,22 @@ describe('panel', () => {
     assert.notEqual(vscode.window.tabGroups.activeTabGroup.viewColumn, graphGroup);
   });
 
+  it('leaves the graph group unlocked when treeline.lockEditorGroup is off', async () => {
+    const config = vscode.workspace.getConfiguration('treeline');
+    // The last group outlives closeAllGroups, lock included
+    await vscode.commands.executeCommand('workbench.action.closeAllGroups');
+    await vscode.commands.executeCommand('workbench.action.unlockEditorGroup');
+    await config.update('lockEditorGroup', false, vscode.ConfigurationTarget.Global);
+    try {
+      await vscode.commands.executeCommand('treeline.view');
+      const graphGroup = vscode.window.tabGroups.activeTabGroup.viewColumn;
+      await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(`${dir}/a.txt`));
+      assert.equal(vscode.window.tabGroups.activeTabGroup.viewColumn, graphGroup);
+    } finally {
+      await config.update('lockEditorGroup', undefined, vscode.ConfigurationTarget.Global);
+    }
+  });
+
   it('diffs a modified file', async () => {
     const hash = hashOf('Main moves on');
     const parent = fixtureGit('rev-parse', `${hash}^`).trim();
