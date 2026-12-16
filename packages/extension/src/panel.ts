@@ -47,7 +47,7 @@ export class GraphPanel {
     );
     GraphPanel.current = panel;
     panel.iconPath = vscode.Uri.joinPath(ctx.extensionUri, 'resources', 'icon.svg');
-    const connection = connect(ctx, panel.webview, services);
+    const connection = connect(ctx, panel.webview, 'editor', services);
     panel.onDidDispose(() => {
       GraphPanel.current = undefined;
       connection.dispose();
@@ -75,7 +75,7 @@ export class GraphView implements vscode.WebviewViewProvider {
       enableScripts: true,
       localResourceRoots: [vscode.Uri.joinPath(this.ctx.extensionUri, 'dist', 'webview')]
     };
-    const connection = connect(this.ctx, view.webview, this.services);
+    const connection = connect(this.ctx, view.webview, 'panel', this.services);
     view.onDidDispose(() => connection.dispose());
   }
 }
@@ -84,6 +84,7 @@ export class GraphView implements vscode.WebviewViewProvider {
 function connect(
   ctx: vscode.ExtensionContext,
   webview: vscode.Webview,
+  surface: 'editor' | 'panel',
   {
     git,
     repos,
@@ -97,7 +98,7 @@ function connect(
     settings
   }: Services
 ) {
-  webview.html = html(webview, ctx.extensionUri);
+  webview.html = html(webview, ctx.extensionUri, surface);
 
   /** Logs what took a second or more. */
   const timed = async <T>(what: string, work: Promise<T>) => {
@@ -198,7 +199,7 @@ function connect(
   });
 }
 
-function html(webview: vscode.Webview, extensionUri: vscode.Uri) {
+function html(webview: vscode.Webview, extensionUri: vscode.Uri, surface: string) {
   const asset = (f: string) =>
     webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', 'webview', f));
   const nonce = Array.from({ length: 32 }, () => Math.floor(Math.random() * 36).toString(36)).join(
@@ -212,7 +213,7 @@ function html(webview: vscode.Webview, extensionUri: vscode.Uri) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="${asset('index.css')}" />
 </head>
-<body>
+<body data-surface="${surface}">
   <div id="app"></div>
   <script type="module" nonce="${nonce}" src="${asset('index.js')}"></script>
 </body>
