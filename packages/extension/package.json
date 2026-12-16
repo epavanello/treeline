@@ -44,11 +44,6 @@
         "icon": "$(git-merge)"
       },
       {
-        "command": "treeline.viewInPanel",
-        "title": "View Git Graph in Panel",
-        "category": "Treeline"
-      },
-      {
         "command": "treeline.fetch",
         "title": "Fetch from Remote(s)",
         "category": "Treeline"
@@ -74,13 +69,27 @@
         {
           "type": "webview",
           "id": "treeline.graphView",
-          "name": "Git Graph"
+          "name": "Git Graph",
+          "when": "config.treeline.location == panel"
         }
       ]
     },
     "configuration": {
       "title": "Treeline",
       "properties": {
+        "treeline.location": {
+          "type": "string",
+          "enum": [
+            "editor",
+            "panel"
+          ],
+          "enumDescriptions": [
+            "Open the graph as a tab in the editor area.",
+            "Open the graph in the bottom Panel, next to Terminal and Output, so source files stay visible above it."
+          ],
+          "default": "editor",
+          "description": "Where the Git Graph opens. The View Git Graph command, the status-bar button and the Source Control button all follow it."
+        },
         "treeline.claude.enabled": {
           "type": "boolean",
           "default": true,

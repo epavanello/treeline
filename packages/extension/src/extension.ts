@@ -113,14 +113,15 @@ export async function activate(ctx: vscode.ExtensionContext) {
       if (e.affectsConfiguration('treeline.claude')) void settingsChanged();
     }),
     vscode.lm.onDidChangeChatModels(() => void settingsChanged()),
-    vscode.commands.registerCommand('treeline.view', () => GraphPanel.show(ctx, services)),
+    vscode.commands.registerCommand('treeline.view', () =>
+      vscode.workspace.getConfiguration('treeline').get('location') === 'panel'
+        ? vscode.commands.executeCommand(`${GraphView.id}.focus`)
+        : GraphPanel.show(ctx, services)
+    ),
     // Keeps its page when hidden, so switching to Terminal and back keeps selection and scroll
     vscode.window.registerWebviewViewProvider(GraphView.id, new GraphView(ctx, services), {
       webviewOptions: { retainContextWhenHidden: true }
     }),
-    vscode.commands.registerCommand('treeline.viewInPanel', () =>
-      vscode.commands.executeCommand(`${GraphView.id}.focus`)
-    ),
     vscode.commands.registerCommand('treeline.fetch', async () => {
       for (const repo of await repos.list()) {
         await git.exec(repo.path, ['fetch', '--all', '--prune']).catch(() => {});
