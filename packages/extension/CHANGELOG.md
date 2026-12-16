@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.21.0
+
+- New setting `treeline.location`: set it to `panel` to open the Git Graph in the bottom Panel, next to Terminal and Output, instead of an editor tab. The View Git Graph command, the status-bar button and the Source Control button all follow it. In a wide Panel the details sit beside the graph. Thanks @cheack!
+
 ## 0.20.0
 
 - New setting `treeline.lockEditorGroup`: turn it off to keep the Git Graph tab's editor group unlocked, so files and diffs opened from the graph open next to it in the same group instead of in the group beside it.

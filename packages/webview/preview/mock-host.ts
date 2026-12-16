@@ -76,6 +76,8 @@ function demoPulls(): PullRequest[] {
 
 /** `?slow`: the graph takes a while to load, as in a big repository (to see the loading states). */
 const slow = new URLSearchParams(location.search).has('slow');
+// `?surface=panel` previews the Panel's side-by-side layout (the host sets it in the real editor)
+document.body.dataset.surface = new URLSearchParams(location.search).get('surface') ?? 'editor';
 const reply = (id: number, result: unknown, ms = 30) =>
   setTimeout(() => window.postMessage({ id, result }, '*'), ms);
 

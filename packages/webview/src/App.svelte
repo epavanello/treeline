@@ -26,6 +26,11 @@
     else detailsPane?.expand();
   });
 
+  /** In the Panel, wider than tall puts the details beside the graph, not under it. */
+  let areaWidth = $state(0);
+  let areaHeight = $state(0);
+  const side = $derived(document.body.dataset.surface === 'panel' && areaWidth > areaHeight);
+
   void app.init();
   app.scrollTo = (hash) => scrollTo(hash);
 
@@ -126,38 +131,44 @@
               {#if app.error}
                 <div class="border-b px-3 py-2 text-xs text-destructive">{app.error}</div>
               {/if}
-              <Resizable.PaneGroup
-                direction="vertical"
+              <div
                 class="min-h-0 flex-1"
-                onLayoutChange={(l) => {
-                  if (l.length === 2 && main === 'split' && l[0] > 0 && l[1] > 0)
-                    app.setView({ detailsSize: Math.round(l[1]) });
-                }}
+                bind:clientWidth={areaWidth}
+                bind:clientHeight={areaHeight}
               >
-                <Resizable.Pane
-                  order={1}
-                  bind:this={graphPane}
-                  minSize={10}
-                  collapsible
-                  collapsedSize={0}
+                <Resizable.PaneGroup
+                  direction={side ? 'horizontal' : 'vertical'}
+                  class="h-full"
+                  onLayoutChange={(l) => {
+                    if (l.length === 2 && main === 'split' && l[0] > 0 && l[1] > 0)
+                      app.setView({ detailsSize: Math.round(l[1]) });
+                  }}
                 >
-                  <CommitList bind:scroller />
-                </Resizable.Pane>
-                {#if app.hasDetails}
-                  <Resizable.Handle class={main === 'split' ? '' : 'hidden'} />
                   <Resizable.Pane
-                    order={2}
-                    bind:this={detailsPane}
-                    defaultSize={app.view.detailsSize}
-                    minSize={15}
+                    order={1}
+                    bind:this={graphPane}
+                    minSize={10}
                     collapsible
                     collapsedSize={0}
                   >
-                    <!-- Hidden behind the graph: not loading diffs nobody sees -->
-                    {#if main !== 'graph'}<DetailsPanel />{/if}
+                    <CommitList bind:scroller />
                   </Resizable.Pane>
-                {/if}
-              </Resizable.PaneGroup>
+                  {#if app.hasDetails}
+                    <Resizable.Handle class={main === 'split' ? '' : 'hidden'} />
+                    <Resizable.Pane
+                      order={2}
+                      bind:this={detailsPane}
+                      defaultSize={app.view.detailsSize}
+                      minSize={15}
+                      collapsible
+                      collapsedSize={0}
+                    >
+                      <!-- Hidden behind the graph: not loading diffs nobody sees -->
+                      {#if main !== 'graph'}<DetailsPanel />{/if}
+                    </Resizable.Pane>
+                  {/if}
+                </Resizable.PaneGroup>
+              </div>
             </div>
           </Resizable.Pane>
         </Resizable.PaneGroup>

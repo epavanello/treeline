@@ -75,6 +75,34 @@ describe('panel', () => {
     assert.equal(graph.commits.length, 10);
   });
 
+  it('opens the graph in the Panel when treeline.location is panel', async () => {
+    await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(`${dir}/a.txt`));
+    const loaded = new Promise<GraphData>((resolve) => {
+      const getGraph = git.getGraph.bind(git);
+      git.getGraph = async (q) => {
+        const g = await getGraph(q);
+        git.getGraph = getGraph;
+        resolve(g);
+        return g;
+      };
+    });
+    const config = vscode.workspace.getConfiguration('treeline');
+    await config.update('location', 'panel', vscode.ConfigurationTarget.Global);
+    let graph: GraphData;
+    try {
+      await vscode.commands.executeCommand('treeline.view');
+      graph = await loaded;
+    } finally {
+      // After the load: setting it back hides the view
+      await config.update('location', undefined, vscode.ConfigurationTarget.Global);
+    }
+    assert.equal(graph.currentBranch, 'main');
+    assert.equal(graph.commits.length, 10);
+    const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs);
+    assert.ok(tabs.some((t) => (t.input as vscode.TabInputText).uri?.path.endsWith('/a.txt')));
+    assert.ok(!tabs.some((t) => t.input instanceof vscode.TabInputWebview));
+  });
+
   it('opens files beside the graph, whose editor group is locked', async () => {
     await vscode.commands.executeCommand('treeline.view');
     const graphGroup = vscode.window.tabGroups.activeTabGroup.viewColumn;
