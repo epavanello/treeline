@@ -510,7 +510,10 @@
         {:else if comparing}
           <dl class={LEGEND}>
             <dt><span class="text-[11px]">from</span></dt>
-            <dd>{@render commitLink(range.from)}</dd>
+            <dd>
+              {@render commitLink(range.from)}
+              <span class={SUB}>the changes after it</span>
+            </dd>
             <dt><span class="text-[11px]">to</span></dt>
             <dd>{@render commitLink(range.to)}</dd>
           </dl>

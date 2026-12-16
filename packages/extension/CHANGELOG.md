@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0
+
+- "Changes from Here to Now" on a commit's menu, or Shift+click on the commit: every change from that commit (included) to now, uncommitted changes included, in the details panel. Handy at the end of a pull request to review the last few commits together.
+
 ## 0.18.0
 
 - Hiding the sidebar leaves a thin strip of its icons: one click brings it back, or opens it straight on worktrees, branches, pull requests or tags. More room for a diff, the sidebar a click away.

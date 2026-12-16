@@ -88,6 +88,7 @@
 
   function click(e: MouseEvent, c: Commit) {
     if (e.metaKey || e.ctrlKey) return void app.select(c, true);
+    if (e.shiftKey && !isUncommitted(c) && !c.stashBase) return void app.diffToNow(c);
     if (app.selected?.hash === c.hash && !app.compareWith) return app.closeDetails();
     void app.select(c);
   }

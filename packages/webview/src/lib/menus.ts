@@ -368,6 +368,22 @@ export function menuItems(target: MenuTarget, pulls = true): MenuItem[] {
   const at = short(commit.hash);
   const mainline = commit.parents.length > 1 ? '-m 1 ' : '';
   return [
+    ...when(
+      !!commit.parents.length &&
+        (commit.hash !== app.data?.head || !!app.data.commits.some((c) => c.hash === UNCOMMITTED)),
+      [
+        {
+          label: 'Changes from Here to Now',
+          icon: GitCompare,
+          run: () => app.diffToNow(commit),
+          hint: {
+            body: `Every change from ${at} (included) to now, uncommitted changes included, in the details panel: what changed in the last commits. Shortcut: Shift+click the commit.`,
+            command: `git diff ${at}^`
+          }
+        },
+        sep
+      ]
+    ),
     {
       label: 'Create Branch…',
       icon: GitBranchPlus,

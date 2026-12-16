@@ -1087,6 +1087,25 @@ class App {
     this.details = await host.getDetails(this.repo, $state.snapshot(commit));
   }
 
+  /**
+   * Everything from `commit` (its own changes included) to now: HEAD, uncommitted changes included.
+   * The usual two-commit comparison, between its parent and the newest row (Cmd/Ctrl+click).
+   */
+  async diffToNow(commit: Commit) {
+    const commits = this.data?.commits ?? [];
+    const now =
+      commits.find((c) => c.hash === UNCOMMITTED) ??
+      commits.find((c) => c.hash === this.data?.head);
+    const parent = commits.find((c) => c.hash === commit.parents[0]);
+    if (!now || now.hash === commit.hash) return this.select(commit);
+    if (!parent) return this.flash("That commit's parent isn't in the graph: load more history.");
+    this.showDetails();
+    this.branchDiff = this.worktreePanel = this.pullPanel = null;
+    this.selected = now;
+    this.compareWith = null;
+    await this.select(parent, true);
+  }
+
   /** The details panel has something to show. */
   get hasDetails() {
     return !!(this.selected || this.branchDiff || this.worktreePanel || this.pullPanel);
