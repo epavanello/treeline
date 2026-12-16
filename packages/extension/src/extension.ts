@@ -7,7 +7,7 @@ import { ClaudeSessions } from './sessions';
 import { fillCommitMessage } from './commitMessage';
 import { RevisionProvider, SCHEME } from './diff';
 import { Git } from './git';
-import { GraphPanel } from './panel';
+import { GraphPanel, GraphView } from './panel';
 import { Pulls } from './pulls';
 import { getBuiltinGit, Repos } from './repos';
 
@@ -114,6 +114,13 @@ export async function activate(ctx: vscode.ExtensionContext) {
     }),
     vscode.lm.onDidChangeChatModels(() => void settingsChanged()),
     vscode.commands.registerCommand('treeline.view', () => GraphPanel.show(ctx, services)),
+    // Keeps its page when hidden, so switching to Terminal and back keeps selection and scroll
+    vscode.window.registerWebviewViewProvider(GraphView.id, new GraphView(ctx, services), {
+      webviewOptions: { retainContextWhenHidden: true }
+    }),
+    vscode.commands.registerCommand('treeline.viewInPanel', () =>
+      vscode.commands.executeCommand(`${GraphView.id}.focus`)
+    ),
     vscode.commands.registerCommand('treeline.fetch', async () => {
       for (const repo of await repos.list()) {
         await git.exec(repo.path, ['fetch', '--all', '--prune']).catch(() => {});

@@ -75,6 +75,27 @@ describe('panel', () => {
     assert.equal(graph.commits.length, 10);
   });
 
+  it('opens the graph in the Panel, leaving the editor alone', async () => {
+    await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(`${dir}/a.txt`));
+    const loaded = new Promise<GraphData>((resolve) => {
+      const getGraph = git.getGraph.bind(git);
+      git.getGraph = async (q) => {
+        const g = await getGraph(q);
+        git.getGraph = getGraph;
+        resolve(g);
+        return g;
+      };
+    });
+    await vscode.commands.executeCommand('treeline.viewInPanel');
+
+    const graph = await loaded;
+    assert.equal(graph.currentBranch, 'main');
+    assert.equal(graph.commits.length, 10);
+    const tabs = vscode.window.tabGroups.all.flatMap((g) => g.tabs);
+    assert.ok(tabs.some((t) => (t.input as vscode.TabInputText).uri?.path.endsWith('/a.txt')));
+    assert.ok(!tabs.some((t) => t.input instanceof vscode.TabInputWebview));
+  });
+
   it('opens files beside the graph, whose editor group is locked', async () => {
     await vscode.commands.executeCommand('treeline.view');
     const graphGroup = vscode.window.tabGroups.activeTabGroup.viewColumn;

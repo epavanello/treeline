@@ -44,6 +44,11 @@
         "icon": "$(git-merge)"
       },
       {
+        "command": "treeline.viewInPanel",
+        "title": "View Git Graph in Panel",
+        "category": "Treeline"
+      },
+      {
         "command": "treeline.fetch",
         "title": "Fetch from Remote(s)",
         "category": "Treeline"
@@ -55,6 +60,24 @@
         "icon": "$(sparkle)"
       }
     ],
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "treeline",
+          "title": "Git Graph",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "treeline": [
+        {
+          "type": "webview",
+          "id": "treeline.graphView",
+          "name": "Git Graph"
+        }
+      ]
+    },
     "configuration": {
       "title": "Treeline",
       "properties": {
