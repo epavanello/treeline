@@ -53,7 +53,8 @@ export class GraphPanel {
       connection.dispose();
     });
     // Its editor group stays the graph's: files and diffs opened from it go to the group beside
-    void vscode.commands.executeCommand('workbench.action.lockEditorGroup');
+    if (vscode.workspace.getConfiguration('treeline').get('lockEditorGroup', true))
+      void vscode.commands.executeCommand('workbench.action.lockEditorGroup');
   }
 
   static post(event: HostEvent) {

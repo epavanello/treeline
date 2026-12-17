@@ -626,7 +626,8 @@ class App {
     // Older saved state had a boolean here
     this.focus = Array.isArray(saved.focus) ? saved.focus : [];
     void host.getView().then((v) => (this.view = v));
-    await this.loadSettings();
+    // Not awaited: the graph needn't wait for it (Claude's features appear when it answers)
+    void this.loadSettings().then(() => this.data && this.loadClaudeSessions(this.data));
     // Pull requests change on GitHub, not on disk: ask again now and then while the graph is seen
     setInterval(() => document.visibilityState === 'visible' && void this.loadPulls(), 60_000);
     await this.loadRepos(saved.repo);
@@ -725,7 +726,10 @@ class App {
     const seq = ++this.loadSeq;
     this.loading = true;
     try {
-      const data = await host.getGraph(this.query());
+      // Quick first: other worktrees' `git status` (one each) is most of a load in a repository
+      // with many; they come with the full load right after (completeLoad)
+      const q = this.query();
+      const data = await host.getGraph({ ...q, quick: true });
       if (seq !== this.loadSeq) return;
       // Side filters belong to one comparison: reset them when the branch changed (a checkout),
       // and drop a side that has no commits left (e.g. ahead after a rebase), then reload
@@ -747,6 +751,7 @@ class App {
       }
       this.data = data;
       this.error = null;
+      if (data.partial) void this.completeLoad(seq, q);
       void this.preloadWorktreeDetails(data);
       void this.preloadBranchDetails(data);
       void this.loadPulls();
@@ -793,6 +798,17 @@ class App {
     } finally {
       if (seq === this.loadSeq) this.loading = false;
     }
+  }
+
+  /** The full load after a quick one: other worktrees' fresh statuses and Uncommitted Changes rows. */
+  private async completeLoad(seq: number, q: GraphQuery) {
+    const full = await host.getGraph(q).catch(() => null);
+    if (!full || seq !== this.loadSeq) return;
+    this.data = full;
+    // Selected rows are now other objects: the same commits
+    const again = (c: Commit | null) => (c && full.commits.find((x) => x.hash === c.hash)) || c;
+    this.selected = again(this.selected);
+    this.compareWith = again(this.compareWith);
   }
 
   async loadMore() {

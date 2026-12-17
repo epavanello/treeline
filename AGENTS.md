@@ -47,7 +47,10 @@ branch with main, review diffs with working language features, juggle worktrees 
    and show that worktree's status on their badge. **Layout**: the toolbar on top; under it a resizable
    **sidebar** (`Sidebar`, toggled from the toolbar; tab, width and visibility in `ViewSettings.sidebar/
 sideTab/sideSize`) showing one list at a time, and the main area (CompareBar, then graph and details
-   panel). Every list is a `SideList` (search field; its filters as `FilterPills`, opened with the filter
+   panel). Where it opens is `treeline.location`: an editor tab (`GraphPanel`, its group locked unless
+   `treeline.lockEditorGroup` is off) or the bottom Panel (`GraphView`, a webview view shown only then;
+   `body[data-surface=panel]`, where a wider-than-tall area puts the details beside the graph). Both
+   share `connect()` in `panel.ts`. Every list is a `SideList` (search field; its filters as `FilterPills`, opened with the filter
    button and summed up as removable chips while closed, `app.sideFilters`; the count; a `tools` bar for
    "Delete N"; then the items) of `SideRow`s (icon, name, age; a second line with where it stands;
    `current` / `selected` / `faint`). The main area's layout is `ViewSettings.main` (`Segmented` in the
@@ -251,7 +254,9 @@ packages/
   keeps in `globalState` by `Git.commonDir()` (the shared `.git`, realpath'd), so every worktree and
   window of a repository opens set up the same way. Sent only when it changed.
 - **Refresh**: `vscode.git`'s `repository.state.onDidChange` (debounced 400 ms) → `refresh` → the webview
-  reloads the graph keeping its selection.
+  reloads the graph keeping its selection. Every load is two: `GraphQuery.quick` first (other worktrees' statuses
+  as last known, `GraphData.partial`), then the full one (`completeLoad`): one `git status` per worktree,
+  4 at a time with `--no-optional-locks`, is most of a load in a repository with many.
 - **Paging**: like Git Graph, "load more" re-runs `git log` with a larger `--max-count` (300 per page) so the
   graph layout stays consistent. Triggered by an IntersectionObserver sentinel (infinite scroll).
 - **Graph**: `graph.ts` assigns each commit a lane and produces the edges into each row from the row above.

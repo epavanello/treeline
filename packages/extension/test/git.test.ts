@@ -281,7 +281,7 @@ describe('compare with a base branch', () => {
 
 describe('worktrees', () => {
   it('lists the main worktree with its status', async () => {
-    const [main] = await git.getWorktrees(dir);
+    const [main] = await git.getWorktrees(dir, 'all');
     expect(main).toMatchObject({
       branch: 'main',
       main: true,
@@ -304,7 +304,7 @@ describe('worktrees', () => {
     writeFileSync(join(path, 'new', 'one.txt'), '1\n');
     writeFileSync(join(path, 'new', 'two.txt'), '2\n');
 
-    const [, linked] = await git.getWorktrees(dir);
+    const [, linked] = await git.getWorktrees(dir, 'all');
     expect(linked).toMatchObject({ branch: 'topic', main: false, current: false });
     // Made just now, though its branch's last commit is from 2023
     expect(Math.abs(linked.created! - Date.now() / 1000)).toBeLessThan(60);
@@ -320,6 +320,14 @@ describe('worktrees', () => {
       gone: false
     });
     expect(refs.find((r) => r.name === 'main')?.worktree).toBeUndefined();
+    expect(g.partial).toBe(false);
+    // A quick load asks no other worktree again: their last known status, and a full load to follow
+    writeFileSync(join(path, 'more.txt'), 'more\n');
+    const quick = await git.getGraph(query({ quick: true }));
+    expect(quick.partial).toBe(true);
+    expect(quick.worktrees[1].status?.changes).toBe(3);
+    expect((await git.getGraph(query())).worktrees[1].status?.changes).toBe(4);
+    rmSync(join(path, 'more.txt'));
     // Seen from the linked worktree, it is the current one and main is elsewhere
     const fromLinked = await git.getWorktrees(path);
     expect(fromLinked.map((w) => w.current)).toEqual([false, true]);

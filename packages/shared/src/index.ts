@@ -88,6 +88,11 @@ export interface GraphQuery {
   base: string | null;
   /** Show only these kinds of commits relative to the base (plus their merge base); empty = all. */
   focus: Side[];
+  /**
+   * Answer fast: other worktrees' statuses as last known, not asked again (one `git status` each);
+   * `GraphData.partial` then says a full load should follow.
+   */
+  quick?: boolean;
 }
 
 export type Side = 'ahead' | 'behind' | 'same';
@@ -248,6 +253,8 @@ export interface GraphData {
   /** The configured git identity (user.name, user.email), for "mine" filters. */
   user: { name: string; email: string } | null;
   hasMore: boolean;
+  /** A quick load (`GraphQuery.quick`) with other worktrees' statuses not asked again. */
+  partial?: boolean;
 }
 
 export interface RefSummary {

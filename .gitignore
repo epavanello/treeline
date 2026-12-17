@@ -6,3 +6,4 @@ dist
 packages/webview/preview/fixture.json
 .cache
 .claude/
+.vitest/
