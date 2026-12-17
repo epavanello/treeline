@@ -264,23 +264,6 @@
             </label>
           {/each}
         </div>
-        <p class="px-1.5 pt-1 text-muted-foreground">Show</p>
-        <div class="flex flex-col gap-1 px-1.5 py-1">
-          <label class="flex items-center gap-1.5">
-            <Checkbox
-              checked={app.view.avatars}
-              onCheckedChange={(v) => app.setView({ avatars: !!v })}
-            />
-            Author avatars
-          </label>
-          <label class="flex items-center gap-1.5">
-            <Checkbox
-              checked={app.view.branchMeta}
-              onCheckedChange={(v) => app.setView({ branchMeta: !!v })}
-            />
-            Branch details in lists
-          </label>
-        </div>
         <button
           class="w-full rounded-sm px-1.5 py-1 text-left text-muted-foreground hover:bg-accent"
           onclick={() => app.setView({ widths: { ...DEFAULT_VIEW.widths } })}
@@ -290,6 +273,29 @@
             >Or drag a column edge; double-click it to reset just that one</span
           >
         </button>
+        <p class="px-1.5 pt-1 text-muted-foreground">Show</p>
+        <div class="flex flex-col gap-1 px-1.5 py-1">
+          <label class="flex items-center gap-1.5">
+            <Checkbox
+              checked={app.view.avatars}
+              onCheckedChange={(v) => app.setView({ avatars: !!v })}
+            />
+            Author avatars
+          </label>
+          <label class="flex items-start gap-1.5">
+            <Checkbox
+              class="mt-px"
+              checked={app.view.listDetails}
+              onCheckedChange={(v) => app.setView({ listDetails: !!v })}
+            />
+            <span>
+              Details under each list item
+              <span class="block text-[11px] text-muted-foreground"
+                >Status, pull request, owner, last commit. Hover an item to see them anyway</span
+              >
+            </span>
+          </label>
+        </div>
         <hr class="my-1 border-border" />
         <button
           class="w-full rounded-sm px-1.5 py-1 text-left hover:bg-accent"

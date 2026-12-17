@@ -99,8 +99,10 @@ sideTab/sideSize`) showing one list at a time, and the main area (CompareBar, th
    `AuthorAvatar` draws initials in a lane color picked from the name: the place where GitHub photos
    would go. `app.refLabel()` / `RefName` drop `origin/` from remote branch names (kept as a small
    prefix with several remotes). The layout is `ViewSettings`, kept in
-   the extension's `globalState`, which also holds the commit list's column visibility and widths:
-   drag a header edge, double-click to reset; `DEFAULT_VIEW` in `shared` fills fields missing from older
+   the extension's `globalState`, which also holds the commit list's column visibility and widths
+   (drag a header edge, double-click to reset), `avatars` (off: gone where they stood alone, names
+   kept beside them) and `listDetails` (`SideRow`'s second line), all set from the toolbar's View
+   menu, which ends with Open Settings… (`openSettings`: the editor's settings for Treeline); `DEFAULT_VIEW` in `shared` fills fields missing from older
    saved settings.
    Their + runs `newWorktree`: a native QuickPick of free local branches, remote
    branches, and "new branch from <compare base>" (fetched first, `--no-track`) or from any branch; the name

@@ -261,12 +261,10 @@
                   <span class="truncate"><RefName ref={r.ref} /></span>
                 {/snippet}
                 {#snippet meta()}
-                  {#if app.view.branchMeta}
-                    {#if kind === 'heads'}<BranchState {r} />{/if}
-                    {#if pr && (pr.state === 'open' || pr.state === 'draft')}<PullBadge {pr} />{/if}
-                    {#if o}<AuthorAvatar name={o.name} email={o.email} />{/if}
-                    <span class="min-w-0 truncate">{r.subject}</span>
-                  {/if}
+                  {#if kind === 'heads'}<BranchState {r} />{/if}
+                  {#if pr && (pr.state === 'open' || pr.state === 'draft')}<PullBadge {pr} />{/if}
+                  {#if o}<AuthorAvatar name={o.name} email={o.email} />{/if}
+                  <span class="min-w-0 truncate">{r.subject}</span>
                 {/snippet}
               </SideRow>
             {/snippet}

@@ -292,7 +292,10 @@
               <div class="truncate px-2 leading-6 text-muted-foreground">{date(c.date)}</div>
             {/if}
             {#if shown.includes('author')}
-              <div class="flex min-w-0 items-center gap-1.5 px-2 text-muted-foreground" title={c.email}>
+              <div
+                class="flex min-w-0 items-center gap-1.5 px-2 text-muted-foreground"
+                title={c.email}
+              >
                 {#if c.email}<AuthorAvatar name={c.author} email={c.email} />{/if}
                 <span class="truncate leading-6">{c.author}</span>
               </div>

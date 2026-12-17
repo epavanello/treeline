@@ -407,10 +407,16 @@ export interface ViewSettings {
   main: 'graph' | 'split' | 'details';
   /** The commit list's optional columns (Graph and Description are always shown). */
   columns: Record<Column, boolean>;
-  /** Author avatars (initials in a colored circle), everywhere they appear. */
+  /**
+   * Author avatars (initials in a colored circle). Off, they go where they stood alone (lists,
+   * badges); where a name sits beside them (cards, the Author column) the name stays.
+   */
   avatars: boolean;
-  /** The line under each name in the Branches and Tags lists: state, pull request, owner, last commit. */
-  branchMeta: boolean;
+  /**
+   * The second line of every sidebar list's items (where it stands, its pull request, owner, last
+   * commit): off, one line per item; hovering it still shows its card.
+   */
+  listDetails: boolean;
   /**
    * A commit's changed files: a flat list, a folder tree, or every change inline on one page (the
    * changed lines with some context, as a pull request shows them).
@@ -451,7 +457,7 @@ export const DEFAULT_VIEW: ViewSettings = {
   main: 'split',
   columns: { date: true, author: true, commit: true },
   avatars: true,
-  branchMeta: true,
+  listDetails: true,
   files: 'list',
   detailsSize: 40,
   detailsSplit: 40,
