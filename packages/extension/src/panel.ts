@@ -141,6 +141,10 @@ function connect(
       const uri = hash ? revisionUri(repo, file, hash) : vscode.Uri.file(path.join(repo, file));
       await vscode.commands.executeCommand('vscode.open', uri, { preview: true });
     },
+    openSettings: async () =>
+      void (await vscode.commands.executeCommand('workbench.action.openSettings2', {
+        query: `@ext:${ctx.extension.id}`
+      })),
     openScm: async () => void (await vscode.commands.executeCommand('workbench.view.scm')),
     openFolder: async (folder) => void (await openFolder(folder)),
     openTerminal: async (folder) =>

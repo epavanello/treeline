@@ -459,6 +459,7 @@ export interface HostApi {
   run(repo: string, action: Action): Promise<void>;
   openDiff(target: DiffTarget): Promise<void>;
   openFile(repo: string, path: string, hash?: string): Promise<void>;
+  openSettings(): Promise<void>;
   openScm(): Promise<void>;
   /** Opens a folder (a worktree) in a new window of the running editor. */
   openFolder(path: string): Promise<void>;

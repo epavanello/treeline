@@ -9,7 +9,8 @@
     PanelLeft,
     RefreshCw,
     Rows2,
-    Search
+    Search,
+    Settings,
   } from '@lucide/svelte';
   import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
   import * as Popover from '$lib/components/ui/popover';
@@ -304,6 +305,14 @@
       icon={RefreshCw}
       loading={app.running.length > 0}
       onclick={() => app.refresh()}
+    />
+    <Button
+      variant="ghost"
+      size="icon-xs"
+      aria-label="Open Treeline Settings"
+      hint='Open Treeline Settings'
+      icon={Settings}
+      onclick={() => host.openSettings()}
     />
   </div>
 </div>
