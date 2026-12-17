@@ -286,12 +286,8 @@ export class Git {
     };
   }
 
-  /**
-   * Where `hash` comes in the graph `q` draws: its row among the commits, so a load can be sized to
-   * reach it at once; or, when it isn't there, whether the filters hide it (`hidden`) or no branch,
-   * tag or worktree has it at all.
-   */
-  async locate(q: GraphQuery, hash: string): Promise<{ at: number } | { hidden: boolean }> {
+  /** What `git log` walks for the graph `q` draws, with what `locate` needs to explain a miss. */
+  private async graphRevs(q: GraphQuery) {
     const remotes = lines(await this.try(this.exec(q.repo, ['remote']), ''));
     const [refs, head, currentBranch, stashes, worktrees] = await Promise.all([
       this.getRefs(q.repo, remotes),
@@ -308,17 +304,64 @@ export class Git {
     ]);
     // Detached worktrees: a "HEAD <hash>" line followed by "detached"
     const detached = [...worktrees.matchAll(/^HEAD (\w+)\ndetached$/gm)].map((m) => m[1]);
-    const base = q.focus.length
-      ? await this.resolveBase(q.repo, refs).then((b) => q.base ?? b)
-      : null;
+    // As getGraph does: the ↑↓ filter keeps the chosen sides of the divergence and the fork point
+    const compare = q.focus.length && head ? await this.getCompare(q.repo, q.base, refs) : null;
+    const focus = compare ? q.focus : null;
     const { revs } = this.revs(q, {
       refs,
       head,
       currentBranch,
-      base,
+      base: focus ? compare!.base : null,
       stashBases: [...new Set(stashes.map((s) => s.stashBase!))],
       detached
     });
+    const shown = (hash: string) =>
+      !focus || hash === compare!.mergeBase || focus.includes(compare!.sides.get(hash) as Side);
+    return { revs, head, detached, shown };
+  }
+
+  /**
+   * Commits of the graph `q` draws whose message contains `text` (or whose hash starts with it),
+   * newest first, at most 500: the find box only sees the commits loaded so far.
+   */
+  async search(q: GraphQuery, text: string): Promise<string[]> {
+    const { revs, shown } = await this.graphRevs(q);
+    // A regex, not --fixed-strings: that would turn the author filter's `^Name <` literal too.
+    // Without --boundary: boundary rows come out whether or not they match
+    const found = lines(
+      await this.try(
+        this.exec(q.repo, [
+          'rev-list',
+          '--date-order',
+          '--max-count=500',
+          '--regexp-ignore-case',
+          `--grep=${text.replace(/[\\.[*^$]/g, '\\$&')}`,
+          ...revs.filter((r) => r !== '--boundary'),
+          '--'
+        ]),
+        ''
+      )
+    ).filter(shown);
+    if (!/^[0-9a-f]{4,40}$/i.test(text)) return found;
+    // A hash prefix: the commit it names, when the graph draws it
+    const full = await this.try(
+      this.exec(q.repo, ['rev-parse', '--verify', '-q', `${text}^{commit}`]).then((h) => h.trim()),
+      ''
+    );
+    if (!full || found.includes(full) || !shown(full)) return found;
+    const drawn = lines(
+      await this.try(this.exec(q.repo, ['rev-list', '--date-order', ...revs, '--']), '')
+    ).map((l) => l.replace(/^-/, ''));
+    return drawn.includes(full) ? [full, ...found] : found;
+  }
+
+  /**
+   * Where `hash` comes in the graph `q` draws: its row among the commits, so a load can be sized to
+   * reach it at once; or, when it isn't there, whether the filters hide it (`hidden`) or no branch,
+   * tag or worktree has it at all.
+   */
+  async locate(q: GraphQuery, hash: string): Promise<{ at: number } | { hidden: boolean }> {
+    const { revs, head, detached } = await this.graphRevs(q);
     const order = lines(
       await this.try(this.exec(q.repo, ['rev-list', '--date-order', ...revs, '--']), '')
     ).map((l) => l.replace(/^-/, ''));

@@ -521,6 +521,29 @@ describe('locate', () => {
   });
 });
 
+describe('search', () => {
+  it('finds commits by message or hash prefix, within the graph the filters draw', async () => {
+    const all = await git.getGraph(query());
+    const topic = all.commits.find((c) => c.subject === 'Topic commit')!;
+    expect(await git.search(query(), 'topic COMMIT')).toContain(topic.hash);
+    expect(await git.search(query(), topic.hash.slice(0, 8))).toEqual([topic.hash]);
+    expect(await git.search(query(), 'no such words anywhere')).toEqual([]);
+    // Another author's commits only: the message matches, the author filter does not
+    expect(await git.search(query({ authors: ['Nobody'] }), 'Topic commit')).toEqual([]);
+    // The author's own commits are found (the filter's `^Ada <` must stay a regex)
+    expect(await git.search(query({ authors: ['Ada'] }), 'Topic commit')).toContain(topic.hash);
+    // Special characters in the text are literal
+    expect(await git.search(query(), '.*')).toEqual([]);
+    // Only main shown: neither the message nor the hash finds what the graph hides
+    expect(await git.search(query({ branches: ['main'] }), topic.hash.slice(0, 8))).toEqual([]);
+    // The ↑↓ filter: only the chosen sides, and no boundary row that doesn't match
+    const focus = (f: Side[]) => query({ base: 'topic', focus: f });
+    expect(await git.search(focus(['ahead']), 'Topic commit')).toEqual([]);
+    expect(await git.search(focus(['behind']), 'Topic commit')).toEqual([topic.hash]);
+    expect(await git.search(focus(['ahead', 'behind']), 'no such words anywhere')).toEqual([]);
+  });
+});
+
 describe('detached worktrees in the graph', () => {
   it("shows a detached worktree's own commits, which no branch reaches", async () => {
     const { dir: repo, git: sh } = createFixtureRepo();

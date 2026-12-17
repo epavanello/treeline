@@ -123,6 +123,19 @@ const summaries = new Map<string, string>();
           .findIndex((c) => c.hash === hash);
         return reply(id, at >= 0 ? { at } : { hidden: rows.some((c) => c.hash === hash) });
       }
+      case 'search': {
+        const text = (args[1] as string).toLowerCase();
+        return reply(
+          id,
+          fixture.graph.commits
+            .filter(
+              (c) =>
+                c.hash !== '*' &&
+                (c.subject.toLowerCase().includes(text) || c.hash.startsWith(text))
+            )
+            .map((c) => c.hash)
+        );
+      }
       case 'getDetails':
         return reply(
           id,

@@ -247,8 +247,8 @@ class App {
   matches = $derived.by(() => {
     const q = this.find.trim().toLowerCase();
     if (!q || !this.data) return new Set<string>();
-    return new Set(
-      this.data.commits
+    return new Set([
+      ...this.data.commits
         .filter(
           (c) =>
             c.subject.toLowerCase().includes(q) ||
@@ -256,9 +256,49 @@ class App {
             c.author.toLowerCase().includes(q) ||
             c.refs.some((r) => r.name.toLowerCase().includes(q))
         )
-        .map((c) => c.hash)
-    );
+        .map((c) => c.hash),
+      // What the host found in the history (a commit's body too), loaded or not
+      ...this.findHits
+    ]);
   });
+
+  /** The match Enter last went to: marked in the list, its details not opened. */
+  findCurrent = $state<string | null>(null);
+  /** The host's last answer to a search, with the repository and text it answered. */
+  private found = $state<{ repo: string | null; text: string; hashes: string[] }>({
+    repo: null,
+    text: '',
+    hashes: []
+  });
+  /** Commits of the whole history matching `find`; none while the answer is for other text or repo. */
+  findHits = $derived(
+    this.found.repo === this.repo && this.found.text === this.find.trim() ? this.found.hashes : []
+  );
+  /** Every match: the loaded commits' (in the list's order), then the older ones only the host found. */
+  findList = $derived.by(() => {
+    const loaded = new Set(this.data?.commits.map((c) => c.hash));
+    return [
+      ...(this.data?.commits.filter((c) => this.matches.has(c.hash)).map((c) => c.hash) ?? []),
+      ...this.findHits.filter((h) => !loaded.has(h))
+    ];
+  });
+
+  /** Asks the host for the matches in the whole history, for the text now in the find box. */
+  async searchHistory() {
+    const [repo, text] = [this.repo, this.find.trim()];
+    if (!text || !repo) return;
+    const hashes = await host.search(this.query(), text).catch(() => [] as string[]);
+    // The text or the repository may have changed meanwhile
+    if (this.repo === repo && this.find.trim() === text) this.found = { repo, text, hashes };
+  }
+
+  /** Enter in the find box: select the next (or previous) match, loading history down to it. */
+  async findStep(back: boolean) {
+    const list = this.findList;
+    if (!list.length) return;
+    const at = list.indexOf(this.findCurrent ?? this.selected?.hash ?? '');
+    await this.reveal(list[(at + (back ? -1 : 1) + list.length) % list.length], false, false);
+  }
 
   flash(message: string) {
     const notice = { text: message };
@@ -268,9 +308,9 @@ class App {
 
   /**
    * Selects a commit and scrolls to it, loading more history when it isn't loaded yet
-   * (doubling the page each time, up to 20k commits).
+   * (doubling the page each time, up to 20k commits). `open: false` leaves the details as they are.
    */
-  async reveal(hash: string, quiet = false) {
+  async reveal(hash: string, quiet = false, open = true) {
     let commit = this.data?.commits.find((c) => c.hash === hash);
     if (!commit && this.repo) {
       // Ask where it is first: it may be thousands of commits down, or hidden by a filter
@@ -290,7 +330,9 @@ class App {
       commit = this.data?.commits.find((c) => c.hash === hash);
     }
     if (!commit) return quiet ? undefined : this.flash("That commit isn't in the graph.");
-    void this.select(commit);
+    // `open: false`: just mark it (the find box's current match), without opening the details
+    if (open) void this.select(commit);
+    else this.findCurrent = hash;
     await tick();
     this.scrollTo(hash);
   }
@@ -1061,6 +1103,7 @@ class App {
 
   async select(commit: Commit, compare = false) {
     if (!this.repo) return;
+    this.findCurrent = null;
     if (commit.worktree) {
       // Another worktree's uncommitted changes: its files, diffed in its own folder
       const w = this.data?.worktrees.find((x) => x.path === commit.worktree);

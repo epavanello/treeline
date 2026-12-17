@@ -9,7 +9,8 @@
     PanelLeft,
     RefreshCw,
     Rows2,
-    Search
+    Search,
+    X
   } from '@lucide/svelte';
   import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
   import * as Popover from '$lib/components/ui/popover';
@@ -213,7 +214,7 @@
       <Tip
         hint={{
           title: 'Find',
-          body: 'Highlights the loaded commits whose subject, hash, author or branch/tag matches, and dims the rest.',
+          body: 'Searches the whole history by message or hash, and the loaded commits by author or branch/tag. Matching rows stay bright, the rest dim.',
           command: '⌘/Ctrl+F: focus · Enter: next match · Shift+Enter: previous · Esc: clear'
         }}
       >
@@ -224,7 +225,7 @@
             bind:this={findInput}
             bind:value={app.find}
             placeholder="Find (⌘F)"
-            class="h-6 w-48 rounded-sm border border-input bg-input-background pr-2 pl-6 text-xs outline-none focus:border-ring"
+            class="h-6 w-48 rounded-sm border border-input bg-input-background pr-6 pl-6 text-xs outline-none focus:border-ring"
             onkeydown={(e) => {
               if (e.key === 'Enter') onFindEnter(e.shiftKey);
               if (e.key === 'Escape') app.find = '';
@@ -232,9 +233,24 @@
           />
         {/snippet}
       </Tip>
+      {#if app.find}
+        <button
+          type="button"
+          aria-label="Clear find"
+          class="absolute top-1.5 right-1.5 text-muted-foreground hover:text-foreground"
+          onclick={() => {
+            app.find = '';
+            findInput?.focus();
+          }}
+        >
+          <X class="size-3.5" />
+        </button>
+      {/if}
     </div>
     {#if app.find}
-      <span class="w-14 text-muted-foreground">{app.matches.size} found</span>
+      <span class="w-16 text-muted-foreground"
+        >{app.findList.length}{app.findHits.length >= 500 ? '+' : ''} found</span
+      >
     {/if}
     <Popover.Root>
       <Popover.Trigger>
