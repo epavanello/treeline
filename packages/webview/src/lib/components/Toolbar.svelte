@@ -2,7 +2,6 @@
   import {
     ChevronDown,
     CloudDownload,
-    Columns3,
     FileDiff,
     GitGraph,
     LocateFixed,
@@ -10,7 +9,7 @@
     RefreshCw,
     Rows2,
     Search,
-    Settings
+    Eye
   } from '@lucide/svelte';
   import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
   import * as Popover from '$lib/components/ui/popover';
@@ -244,13 +243,15 @@
             {...props}
             variant="ghost"
             size="icon-xs"
-            icon={Columns3}
-            hint="Choose the commit list's columns. Remembered across windows."
+            icon={Eye}
+            aria-label="View"
+            hint="Choose what the graph shows: columns, avatars and more. Remembered across windows."
           />
         {/snippet}
       </Popover.Trigger>
       <Popover.Content class="w-60 p-1.5 text-xs" align="end">
-        <p class="px-1.5 py-1 font-semibold">Columns</p>
+        <p class="px-1.5 py-1 font-semibold">View</p>
+        <p class="px-1.5 pt-1 text-muted-foreground">Columns</p>
         <div class="flex flex-wrap gap-x-3 px-1.5 py-1">
           {#each COLUMNS as [key, label] (key)}
             <label class="flex items-center gap-1.5">
@@ -263,6 +264,23 @@
             </label>
           {/each}
         </div>
+        <p class="px-1.5 pt-1 text-muted-foreground">Show</p>
+        <div class="flex flex-col gap-1 px-1.5 py-1">
+          <label class="flex items-center gap-1.5">
+            <Checkbox
+              checked={app.view.avatars}
+              onCheckedChange={(v) => app.setView({ avatars: !!v })}
+            />
+            Author avatars
+          </label>
+          <label class="flex items-center gap-1.5">
+            <Checkbox
+              checked={app.view.branchMeta}
+              onCheckedChange={(v) => app.setView({ branchMeta: !!v })}
+            />
+            Branch details in lists
+          </label>
+        </div>
         <button
           class="w-full rounded-sm px-1.5 py-1 text-left text-muted-foreground hover:bg-accent"
           onclick={() => app.setView({ widths: { ...DEFAULT_VIEW.widths } })}
@@ -271,6 +289,13 @@
           <span class="block text-[11px]"
             >Or drag a column edge; double-click it to reset just that one</span
           >
+        </button>
+        <hr class="my-1 border-border" />
+        <button
+          class="w-full rounded-sm px-1.5 py-1 text-left hover:bg-accent"
+          onclick={() => host.openSettings()}
+        >
+          Open Settings…
         </button>
       </Popover.Content>
     </Popover.Root>
@@ -305,14 +330,6 @@
       icon={RefreshCw}
       loading={app.running.length > 0}
       onclick={() => app.refresh()}
-    />
-    <Button
-      variant="ghost"
-      size="icon-xs"
-      aria-label="Open Treeline Settings"
-      hint="Open Treeline Settings"
-      icon={Settings}
-      onclick={() => host.openSettings()}
     />
   </div>
 </div>

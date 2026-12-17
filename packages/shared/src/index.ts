@@ -400,6 +400,10 @@ export interface ViewSettings {
   main: 'graph' | 'split' | 'details';
   /** The commit list's optional columns (Graph and Description are always shown). */
   columns: Record<Column, boolean>;
+  /** Author avatars (initials in a colored circle), everywhere they appear. */
+  avatars: boolean;
+  /** The line under each name in the Branches and Tags lists: state, pull request, owner, last commit. */
+  branchMeta: boolean;
   /**
    * A commit's changed files: a flat list, a folder tree, or every change inline on one page (the
    * changed lines with some context, as a pull request shows them).
@@ -439,6 +443,8 @@ export const DEFAULT_VIEW: ViewSettings = {
   sideSize: 24,
   main: 'split',
   columns: { date: true, author: true, commit: true },
+  avatars: true,
+  branchMeta: true,
   files: 'list',
   detailsSize: 40,
   detailsSplit: 40,
