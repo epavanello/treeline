@@ -10,7 +10,7 @@
     RefreshCw,
     Rows2,
     Search,
-    Settings,
+    Settings
   } from '@lucide/svelte';
   import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
   import * as Popover from '$lib/components/ui/popover';
@@ -310,7 +310,7 @@
       variant="ghost"
       size="icon-xs"
       aria-label="Open Treeline Settings"
-      hint='Open Treeline Settings'
+      hint="Open Treeline Settings"
       icon={Settings}
       onclick={() => host.openSettings()}
     />
