@@ -71,7 +71,7 @@
         {/if}
       </span>
     {/if}
-    <span>by {pr.author} · {ago(pr.updatedAt)}</span>
+    <span>updated {ago(pr.updatedAt)}</span>
     {#if view}
       <!-- No hint: a tooltip would close the card it sits in -->
       <Button
@@ -85,15 +85,19 @@
       </Button>
     {/if}
   </div>
-  {#if pr.reviewers.length}
-    <div class={cn('flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px]', icon && 'ml-5')}>
-      {#each pr.reviewers as r (r.login)}
-        <span class="inline-flex items-center gap-1">
-          <AuthorAvatar name={r.login} email={r.login} />
-          {r.login}
-          <span class={VERDICT[r.state].class}>{VERDICT[r.state].text}</span>
-        </span>
-      {/each}
-    </div>
-  {/if}
+  <!-- Who: its author, then its reviewers, each by name (like a branch's owner in its card) -->
+  <div class={cn('flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px]', icon && 'ml-5')}>
+    <span class="inline-flex items-center gap-1">
+      <AuthorAvatar name={pr.author} email={pr.author} />
+      <span class="font-semibold">{pr.author}</span>
+      <span class="text-muted-foreground">author</span>
+    </span>
+    {#each pr.reviewers as r (r.login)}
+      <span class="inline-flex items-center gap-1">
+        <AuthorAvatar name={r.login} email={r.login} />
+        {r.login}
+        <span class={VERDICT[r.state].class}>{VERDICT[r.state].text}</span>
+      </span>
+    {/each}
+  </div>
 </div>

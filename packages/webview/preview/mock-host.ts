@@ -229,6 +229,8 @@ const summaries = new Map<string, string>();
       case 'setRepoView':
         repoView = args[1] as Record<string, unknown>;
         return reply(id, undefined);
+      case 'openSettings':
+        return reply(id, undefined);
       case 'getView':
         return reply(id, view);
       case 'setView':

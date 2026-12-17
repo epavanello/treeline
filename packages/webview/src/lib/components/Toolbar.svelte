@@ -2,14 +2,14 @@
   import {
     ChevronDown,
     CloudDownload,
-    Columns3,
     FileDiff,
     GitGraph,
     LocateFixed,
     PanelLeft,
     RefreshCw,
     Rows2,
-    Search
+    Search,
+    Eye
   } from '@lucide/svelte';
   import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
   import * as Popover from '$lib/components/ui/popover';
@@ -243,13 +243,15 @@
             {...props}
             variant="ghost"
             size="icon-xs"
-            icon={Columns3}
-            hint="Choose the commit list's columns. Remembered across windows."
+            icon={Eye}
+            aria-label="View"
+            hint="Choose what the graph shows: columns, avatars and more. Remembered across windows."
           />
         {/snippet}
       </Popover.Trigger>
       <Popover.Content class="w-60 p-1.5 text-xs" align="end">
-        <p class="px-1.5 py-1 font-semibold">Columns</p>
+        <p class="px-1.5 py-1 font-semibold">View</p>
+        <p class="px-1.5 pt-1 text-muted-foreground">Columns</p>
         <div class="flex flex-wrap gap-x-3 px-1.5 py-1">
           {#each COLUMNS as [key, label] (key)}
             <label class="flex items-center gap-1.5">
@@ -270,6 +272,36 @@
           <span class="block text-[11px]"
             >Or drag a column edge; double-click it to reset just that one</span
           >
+        </button>
+        <p class="px-1.5 pt-1 text-muted-foreground">Show</p>
+        <div class="flex flex-col gap-1 px-1.5 py-1">
+          <label class="flex items-center gap-1.5">
+            <Checkbox
+              checked={app.view.avatars}
+              onCheckedChange={(v) => app.setView({ avatars: !!v })}
+            />
+            Author avatars
+          </label>
+          <label class="flex items-start gap-1.5">
+            <Checkbox
+              class="mt-px"
+              checked={app.view.listDetails}
+              onCheckedChange={(v) => app.setView({ listDetails: !!v })}
+            />
+            <span>
+              Details under each list item
+              <span class="block text-[11px] text-muted-foreground"
+                >Status, pull request, owner, last commit. Hover an item to see them anyway</span
+              >
+            </span>
+          </label>
+        </div>
+        <hr class="my-1 border-border" />
+        <button
+          class="w-full rounded-sm px-1.5 py-1 text-left hover:bg-accent"
+          onclick={() => host.openSettings()}
+        >
+          Open Settings…
         </button>
       </Popover.Content>
     </Popover.Root>
