@@ -29,12 +29,26 @@ const F = '\x1f'; // field separator
 /** How many commits copied onto the base it takes to call a history rewritten (see getCompare). */
 const REWRITTEN = 5;
 const R = '\x1e'; // record separator
+/** `git status` processes at once (measured: 4 beats both 1 and every worktree at once). */
+const STATUS_PARALLEL = 4;
+
+/** Runs `work` on every item, at most `n` at a time. */
+async function each<T>(items: T[], n: number, work: (item: T) => Promise<void>) {
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (next < items.length) await work(items[next++]);
+    })
+  );
+}
 
 export class GitError extends Error {}
 
 export class Git {
   /** Last worktree comparisons, by worktree path (see worktreeDetails). */
   private readonly worktreeCompares = new Map<string, { key: string; compare: Compare | null }>();
+  /** Last statuses, by worktree path: what a quick load shows until the full one (see getGraph). */
+  private readonly statuses = new Map<string, WorktreeStatus>();
 
   constructor(
     private readonly gitPath = 'git',
@@ -98,7 +112,7 @@ export class Git {
         null
       ),
       this.getStashes(q.repo),
-      this.getWorktrees(q.repo),
+      this.getWorktrees(q.repo, q.quick ? 'quick' : 'all'),
       // "Name <email> <timestamp> <zone>": the identity commits are made with
       this.try(
         this.exec(q.repo, ['var', 'GIT_AUTHOR_IDENT']).then((s) => {
@@ -199,17 +213,20 @@ export class Git {
 
     // Uncommitted changes row, always on top
     if (head && byHash.has(head)) {
-      const changes = lines(
-        await this.try(this.exec(q.repo, ['status', '--porcelain', '--untracked-files=all']), '')
-      );
-      if (changes.length) {
+      // This folder's worktree status counts them already (the same files git status lists)
+      const changes =
+        worktrees.find((w) => w.current)?.status?.changes ??
+        lines(
+          await this.try(this.exec(q.repo, ['status', '--porcelain', '--untracked-files=all']), '')
+        ).length;
+      if (changes) {
         commits.unshift({
           hash: UNCOMMITTED,
           parents: [head],
           author: '*',
           email: '',
           date: Math.round(Date.now() / 1000),
-          subject: `Uncommitted Changes (${changes.length})`,
+          subject: `Uncommitted Changes (${changes})`,
           refs: []
         });
       }
@@ -239,7 +256,9 @@ export class Git {
         rewritten: compare.rewritten
       },
       user,
-      hasMore
+      hasMore,
+      // Other worktrees' statuses were last known ones (or none): a full load follows
+      partial: !!q.quick && worktrees.some((w) => !w.current && !w.prunable)
     };
   }
 
@@ -573,7 +592,15 @@ export class Git {
     return lines(refs).some((r) => r !== own && !r.endsWith('/HEAD'));
   }
 
-  async getWorktrees(repo: string): Promise<Worktree[]> {
+  /**
+   * Every worktree of the repository. `statuses`: none (what actions need), every one's (`all`: one
+   * `git status` per worktree, the slow part of a graph load with many), or `quick`: this folder's,
+   * and the others' last known ones.
+   */
+  async getWorktrees(
+    repo: string,
+    statuses: 'none' | 'quick' | 'all' = 'none'
+  ): Promise<Worktree[]> {
     const [out, top] = await Promise.all([
       this.try(this.exec(repo, ['worktree', 'list', '--porcelain']), ''),
       this.toplevel(repo)
@@ -613,11 +640,20 @@ export class Git {
       w.headDate = date ? +date : null;
       w.headSubject = subject ?? null;
     }
-    await Promise.all(
-      worktrees
-        .filter((w) => !w.prunable)
-        .map(async (w) => (w.status = await this.try(this.worktreeStatus(w.path), null)))
-    );
+    const live = worktrees.filter((w) => !w.prunable);
+    if (statuses === 'quick')
+      for (const w of live) if (!w.current) w.status = this.statuses.get(w.path) ?? null;
+    // A few at a time: all at once they contend for the disk and take longer together
+    if (statuses !== 'none')
+      await each(
+        live.filter((w) => statuses === 'all' || w.current),
+        STATUS_PARALLEL,
+        async (w) => {
+          w.status = await this.try(this.worktreeStatus(w.path), null);
+          if (w.status) this.statuses.set(w.path, w.status);
+          else this.statuses.delete(w.path);
+        }
+      );
     // A linked worktree's `.git` is a file `git worktree add` writes once: its birth time is when the
     // worktree was made (where the file system keeps none, its last change: written only by repairs)
     await Promise.all(
@@ -634,7 +670,10 @@ export class Git {
   private async worktreeStatus(path: string): Promise<WorktreeStatus> {
     const status: WorktreeStatus = { changes: 0, ahead: 0, behind: 0, upstream: null };
     // Every untracked file, not their folders: the count the file list and the graph's rows show
+    // --no-optional-locks: only read, never refresh the index (which takes its lock, and makes the
+    // editor's git see a change: another reload)
     const out = await this.exec(path, [
+      '--no-optional-locks',
       'status',
       '--porcelain=v2',
       '--branch',

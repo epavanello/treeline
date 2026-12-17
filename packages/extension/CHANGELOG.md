@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.1
+
+- The graph opens much faster in repositories with many worktrees: it shows right away, and the other worktrees' uncommitted changes follow a moment later. Their `git status` runs a few at a time and no longer touches their index.
+- In a narrow graph, columns no longer overlap: the graph lane area gives way first, then Commit, Author and Date drop from the right.
+
 ## 0.21.0
 
 - New setting `treeline.location`: set it to `panel` to open the Git Graph in the bottom Panel, next to Terminal and Output, instead of an editor tab. The View Git Graph command, the status-bar button and the Source Control button all follow it. In a wide Panel the details sit beside the graph. Thanks @cheack!

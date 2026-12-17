@@ -254,7 +254,9 @@ packages/
   keeps in `globalState` by `Git.commonDir()` (the shared `.git`, realpath'd), so every worktree and
   window of a repository opens set up the same way. Sent only when it changed.
 - **Refresh**: `vscode.git`'s `repository.state.onDidChange` (debounced 400 ms) → `refresh` → the webview
-  reloads the graph keeping its selection.
+  reloads the graph keeping its selection. Every load is two: `GraphQuery.quick` first (other worktrees' statuses
+  as last known, `GraphData.partial`), then the full one (`completeLoad`): one `git status` per worktree,
+  4 at a time with `--no-optional-locks`, is most of a load in a repository with many.
 - **Paging**: like Git Graph, "load more" re-runs `git log` with a larger `--max-count` (300 per page) so the
   graph layout stays consistent. Triggered by an IntersectionObserver sentinel (infinite scroll).
 - **Graph**: `graph.ts` assigns each commit a lane and produces the edges into each row from the row above.
