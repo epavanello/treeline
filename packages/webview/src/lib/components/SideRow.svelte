@@ -1,11 +1,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { HTMLButtonAttributes } from 'svelte/elements';
+  import { app } from '$lib/app.svelte';
   import { cn } from '$lib/utils';
 
   /**
    * One item of a sidebar list (a worktree, a branch, a pull request, a tag), all laid out alike:
-   * its icon, its `name` and, on the right, how old it is; under them, where it stands (`meta`).
+   * its icon, its `name` and, on the right, how old it is; under them, where it stands (`meta`,
+   * unless `ViewSettings.listDetails` is off).
    * `current`: what you have checked out (bold, marked on the left); `selected`: what the details
    * panel shows; `faint`: not on this machine. Other attributes (the tooltip's trigger props,
    * handlers) go to the button.
@@ -52,7 +54,7 @@
     {@render name()}
   </span>
   <span class="text-[11px] text-muted-foreground tabular-nums">{aside ?? ''}</span>
-  {#if meta}
+  {#if meta && app.view.listDetails}
     <span
       class="col-start-2 col-end-4 flex min-w-0 items-center gap-1.5 overflow-hidden text-muted-foreground"
     >

@@ -1,5 +1,6 @@
 <script lang="ts">
   import * as Avatar from '$lib/components/ui/avatar';
+  import { app } from '$lib/app.svelte';
   import { cn } from '$lib/utils';
   import { laneColor } from './GraphSvg.svelte';
 
@@ -29,11 +30,13 @@
   );
 </script>
 
-<Avatar.Root class={cn('size-4 shrink-0', className)} {style}>
-  <Avatar.Fallback
-    class="text-[8px] font-semibold tracking-tighter text-background"
-    style="background: {color}"
-  >
-    {initials}
-  </Avatar.Fallback>
-</Avatar.Root>
+{#if app.view.avatars}
+  <Avatar.Root class={cn('size-4 shrink-0', className)} {style}>
+    <Avatar.Fallback
+      class="text-[8px] font-semibold tracking-tighter text-background"
+      style="background: {color}"
+    >
+      {initials}
+    </Avatar.Fallback>
+  </Avatar.Root>
+{/if}

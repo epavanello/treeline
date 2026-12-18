@@ -44,16 +44,30 @@
   const worktreeOf = (path: string | undefined) =>
     path ? app.data?.worktrees.filter((w) => w.path === path) : undefined;
   const gw = $derived(graphWidth(app.graph.width));
-  // Graph and Description are always there; Description takes whatever the others leave
-  const graphW = $derived(app.view.widths.graph ?? Math.min(gw, 320));
-  const shown = $derived(
-    (['date', 'author', 'commit'] as const).filter((col) => app.view.columns[col])
-  );
+  /** The list's width (without its scrollbar). */
+  let listW = $state(0);
+  const MIN = { graph: 24, date: 60, author: 50, commit: 40 };
+  /** What Description keeps however narrow the list gets. */
+  const DESCRIPTION = 120;
+  /**
+   * Graph and Description are always there; Description takes whatever the others leave. In a
+   * narrow list the graph gives way first (down to a few lanes), then the right-hand columns drop
+   * from the right: never a column over another.
+   */
+  const fit = $derived.by(() => {
+    const wanted = app.view.widths.graph ?? Math.min(gw, 320);
+    const cols = (['date', 'author', 'commit'] as const).filter((col) => app.view.columns[col]);
+    if (!listW) return { graphW: wanted, shown: cols };
+    const room = () => listW - DESCRIPTION - cols.reduce((n, col) => n + app.view.widths[col], 0);
+    while (cols.length && room() < Math.min(wanted, 80)) cols.pop();
+    return { graphW: Math.max(MIN.graph, Math.min(wanted, room())), shown: cols };
+  });
+  const graphW = $derived(fit.graphW);
+  const shown = $derived(fit.shown);
   const cols = $derived(
     [`${graphW}px`, 'minmax(0,1fr)', ...shown.map((col) => `${app.view.widths[col]}px`)].join(' ')
   );
   const HEADERS: Record<Column, string> = { date: 'Date', author: 'Author', commit: 'Commit' };
-  const MIN = { graph: 24, date: 60, author: 50, commit: 40 };
 
   /**
    * Drag a column edge: the graph's right edge, or the left edge of a right-hand column (which
@@ -107,7 +121,12 @@
   });
 </script>
 
-<div bind:this={scroller} class="h-full overflow-auto" data-testid="commit-list">
+<div
+  bind:this={scroller}
+  bind:clientWidth={listW}
+  class="h-full overflow-auto"
+  data-testid="commit-list"
+>
   <div
     class="sticky top-0 z-10 grid border-b bg-background text-xs font-semibold text-muted-foreground"
     style="grid-template-columns: {cols}; height: {ROW}px"
@@ -115,10 +134,12 @@
     <div class="relative flex items-center px-2">
       Graph{@render handle('graph', 'right')}
     </div>
-    <div class="flex items-center px-2">Description</div>
+    <div class="flex min-w-0 items-center overflow-hidden px-2">
+      <span class="truncate">Description</span>
+    </div>
     {#each shown as col (col)}
-      <div class="relative flex items-center px-2">
-        {@render handle(col, 'left')}{HEADERS[col]}
+      <div class="relative flex min-w-0 items-center px-2">
+        {@render handle(col, 'left')}<span class="truncate">{HEADERS[col]}</span>
       </div>
     {/each}
   </div>
@@ -271,17 +292,20 @@
                 <Marked text={c.subject} find={app.find} />
               </span>
             </div>
-            {#if app.view.columns.date}
+            {#if shown.includes('date')}
               <div class="truncate px-2 leading-6 text-muted-foreground">{date(c.date)}</div>
             {/if}
-            {#if app.view.columns.author}
-              <div class="flex items-center gap-1.5 px-2 text-muted-foreground" title={c.email}>
+            {#if shown.includes('author')}
+              <div
+                class="flex min-w-0 items-center gap-1.5 px-2 text-muted-foreground"
+                title={c.email}
+              >
                 {#if c.email}<AuthorAvatar name={c.author} email={c.email} />{/if}
                 <span class="truncate leading-6"><Marked text={c.author} find={app.find} /></span>
               </div>
             {/if}
-            {#if app.view.columns.commit}
-              <div class="flex items-center px-2 font-mono text-xs text-muted-foreground">
+            {#if shown.includes('commit')}
+              <div class="flex min-w-0 items-center px-2 font-mono text-xs text-muted-foreground">
                 {#if app.isRunning(c.hash)}
                   <LoaderCircle class="size-3 animate-spin" />
                 {:else}
