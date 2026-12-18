@@ -474,6 +474,8 @@ export interface HostApi {
    * when it isn't there, whether the filters hide it.
    */
   locate(query: GraphQuery, hash: string): Promise<{ at: number } | { hidden: boolean }>;
+  /** The commits of that graph whose message contains `text` or whose hash starts with it, newest first. */
+  search(query: GraphQuery, text: string): Promise<string[]>;
   compare(repo: string, from: string, to: string): Promise<FileChange[]>;
   run(repo: string, action: Action): Promise<void>;
   openDiff(target: DiffTarget): Promise<void>;

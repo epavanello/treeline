@@ -114,6 +114,7 @@ function connect(
     getGraph: (q) => timed(`graph of ${path.basename(q.repo)}`, git.getGraph(q)),
     getDetails: (repo, commit) => git.getDetails(repo, commit),
     locate: (q, hash) => git.locate(q, hash),
+    search: (q, text) => git.search(q, text),
     compare: (repo, from, to) => git.compare(repo, from, to),
     getWorktreeDetails: (path, base) => git.worktreeDetails(path, base),
     getBranchDetails: (repo, refs, base) => branchDetails.get(repo, refs, base),

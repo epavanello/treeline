@@ -34,22 +34,20 @@
   void app.init();
   app.scrollTo = (hash) => scrollTo(hash);
 
+  // Matches in the whole history, a moment after typing (and again when the graph reloads)
+  $effect(() => {
+    void app.data;
+    if (!app.find.trim()) return void (app.findCurrent = null);
+    const timer = setTimeout(() => void app.searchHistory(), 250);
+    return () => clearTimeout(timer);
+  });
+
   function scrollTo(hash: string) {
     const i = app.data?.commits.findIndex((c) => c.hash === hash) ?? -1;
     if (i < 0 || !scroller) return;
     const top = (i + 1) * ROW; // +1 for the sticky header
     if (top < scroller.scrollTop + ROW || top > scroller.scrollTop + scroller.clientHeight - ROW)
       scroller.scrollTo({ top: top - scroller.clientHeight / 2 });
-  }
-
-  /** Enter in the find box: jump to the next (Shift: previous) match. */
-  function nextMatch(back: boolean) {
-    const commits = app.data?.commits.filter((c) => app.matches.has(c.hash)) ?? [];
-    if (!commits.length) return;
-    const at = commits.findIndex((c) => c.hash === app.selected?.hash);
-    const next = commits[(at + (back ? -1 : 1) + commits.length) % commits.length];
-    void app.select(next);
-    scrollTo(next.hash);
   }
 
   function onkeydown(e: KeyboardEvent) {
@@ -82,7 +80,7 @@
 
 <Tooltip.Provider delayDuration={500}>
   <div class="flex h-full flex-col">
-    <Toolbar bind:findInput onFindEnter={nextMatch} />
+    <Toolbar bind:findInput onFindEnter={(back) => app.findStep(back)} />
     {#if !app.repo && app.repos.length === 0}
       <div class="p-6 text-sm text-muted-foreground">
         No Git repository found in this workspace.

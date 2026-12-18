@@ -12,6 +12,7 @@
   import { cn } from '$lib/utils';
   import ActionMenu from './ActionMenu.svelte';
   import AuthorAvatar from './AuthorAvatar.svelte';
+  import Marked from './Marked.svelte';
   import GraphSvg, { graphWidth, laneColor, ROW } from './GraphSvg.svelte';
   import RefBadge from './RefBadge.svelte';
 
@@ -200,7 +201,10 @@
         </div>
         {#each commits as c, i (c.hash)}
           {@const row = app.graph.rows[i]}
-          {@const isSelected = app.selected?.hash === c.hash || app.compareWith?.hash === c.hash}
+          {@const isSelected =
+            app.selected?.hash === c.hash ||
+            app.compareWith?.hash === c.hash ||
+            app.findCurrent === c.hash}
           {@const isMatch = app.matches.has(c.hash)}
           <!-- A branch and its upstream on the same commit share one badge -->
           {@const upstreams = c.refs.filter((r) =>
@@ -285,7 +289,7 @@
               <span
                 class={cn('min-w-24 flex-1 truncate', c.hash === app.data?.head && 'font-semibold')}
               >
-                {c.subject}
+                <Marked text={c.subject} find={app.find} />
               </span>
             </div>
             {#if shown.includes('date')}
@@ -297,7 +301,7 @@
                 title={c.email}
               >
                 {#if c.email}<AuthorAvatar name={c.author} email={c.email} />{/if}
-                <span class="truncate leading-6">{c.author}</span>
+                <span class="truncate leading-6"><Marked text={c.author} find={app.find} /></span>
               </div>
             {/if}
             {#if shown.includes('commit')}
@@ -305,7 +309,12 @@
                 {#if app.isRunning(c.hash)}
                   <LoaderCircle class="size-3 animate-spin" />
                 {:else}
-                  <span class="truncate">{isUncommitted(c) ? '*' : c.hash.slice(0, 8)}</span>
+                  <span class="truncate"
+                    >{#if isUncommitted(c)}*{:else}<Marked
+                        text={c.hash.slice(0, 8)}
+                        find={app.find}
+                      />{/if}</span
+                  >
                 {/if}
               </div>
             {/if}
