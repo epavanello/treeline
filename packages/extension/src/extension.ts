@@ -113,7 +113,8 @@ export async function activate(ctx: vscode.ExtensionContext) {
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('editor.tokenColorCustomizations'))
         GraphPanel.post({ event: 'theme' });
-      if (e.affectsConfiguration('treeline.claude') || e.affectsConfiguration('treeline.fileClick')) void settingsChanged();
+      if (e.affectsConfiguration('treeline.claude') || e.affectsConfiguration('treeline.fileClick'))
+        void settingsChanged();
     }),
     vscode.lm.onDidChangeChatModels(() => void settingsChanged()),
     vscode.commands.registerCommand('treeline.view', () =>
