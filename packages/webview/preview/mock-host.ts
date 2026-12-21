@@ -238,7 +238,7 @@ const summaries = new Map<string, string>();
         return reply(id, undefined);
       case 'getSettings':
         const on = new URLSearchParams(location.search).get('claude') !== 'off';
-        return reply(id, { claude: on, commitMessage: on });
+        return reply(id, { claude: on, commitMessage: on, fileClick: 'panel' });
       case 'run': {
         // Pretend git takes a while, so the busy spinners can be seen
         const action = args[1] as Action;

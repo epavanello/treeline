@@ -159,6 +159,12 @@
   const subjectOf = (hash: string) => app.data?.commits.find((c) => c.hash === hash)?.subject;
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+  /** Click on a file row, as `treeline.fileClick` says. */
+  function pick(file: FileChange) {
+    if (app.fileClick === 'diff') diff(file);
+    else shown = file;
+  }
+
   function diff(file: FileChange) {
     if (!repo) return;
     void host.openDiff({ repo, file: $state.snapshot(file), ...range });
@@ -660,8 +666,7 @@
               <button
                 class="flex min-w-0 flex-1 items-center gap-2 py-0.5 pr-1 text-left"
                 style="padding-left: {12 + depth * 14}px"
-                onclick={() => (shown = f)}
-                ondblclick={() => diff(f)}
+                onclick={() => pick(f)}
                 oncontextmenu={(e) => open(e, fileMenu(f))}
                 title="{STATUS_LABEL[f.status]}: {f.status === 'R'
                   ? `${f.oldPath} → ${f.path}`
@@ -689,7 +694,7 @@
                 size="icon-xs"
                 class="size-5 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                 icon={FileDiff}
-                hint="Open its diff in the editor, on your real file when it matches: Go to Definition, errors and links work (or double-click the file)"
+                hint="Open its diff in the editor, on your real file when it matches: Go to Definition, errors and links work"
                 onclick={() => diff(f)}
               />
             </li>

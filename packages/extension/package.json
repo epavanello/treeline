@@ -95,6 +95,19 @@
           "default": "editor",
           "description": "Where the Git Graph opens. The View Git Graph command, the status-bar button and the Source Control button all follow it."
         },
+        "treeline.fileClick": {
+          "type": "string",
+          "enum": [
+            "panel",
+            "diff"
+          ],
+          "enumDescriptions": [
+            "Click shows the file's diff in the details panel.",
+            "Click opens the editor's diff tab."
+          ],
+          "default": "panel",
+          "description": "What clicking a changed file in the details panel does."
+        },
         "treeline.claude.enabled": {
           "type": "boolean",
           "default": true,
