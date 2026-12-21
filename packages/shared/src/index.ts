@@ -560,7 +560,11 @@ export interface Settings {
   claude: boolean;
   /** Commit messages: the setting is on and the CLI runs, or the editor offers a language model. */
   commitMessage: boolean;
+  /** `treeline.fileClick`: what clicking a changed file does . */
+  fileClick: FileClick;
 }
+
+export type FileClick = 'panel' | 'diff';
 
 export type RpcRequest = { id: number; method: keyof HostApi; args: unknown[] };
 export type RpcResponse = { id: number; result?: unknown; error?: string };

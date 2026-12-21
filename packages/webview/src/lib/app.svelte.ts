@@ -162,6 +162,8 @@ class App {
   /** What works here: Claude's summaries and sessions, commit messages (`Settings`). */
   claude = $state(false);
   commitMessage = $state(false);
+  /** What clicking a changed file does (`treeline.fileClick`). */
+  fileClick = $state<'panel' | 'diff'>('panel');
   /** Every branch once, local and remote copies together (see filters.ts). */
   rows = $derived(this.data ? branchRows(this.data) : []);
   /** Each branch's row by name, local or remote: what it is paired with. */
@@ -646,7 +648,8 @@ class App {
 
   async loadSettings() {
     const s = await host.getSettings().catch(() => null);
-    if (s) ({ claude: this.claude, commitMessage: this.commitMessage } = s);
+    if (s)
+      ({ claude: this.claude, commitMessage: this.commitMessage, fileClick: this.fileClick } = s);
   }
 
   async loadRepos(prefer?: string) {

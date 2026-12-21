@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { actionTargets, type Action, type Settings } from '@treeline/shared';
+import { actionTargets, type Action, type FileClick, type Settings } from '@treeline/shared';
 import { runAction } from './actions';
 import { BranchDetailsCache } from './branchDetails';
 import { hasClaude, Summaries } from './claude';
@@ -66,11 +66,14 @@ export async function activate(ctx: vscode.ExtensionContext) {
   // Checked once: installing Claude Code takes a window reload to show its features
   const claudeFound = hasClaude();
   const settings = async (): Promise<Settings> => {
-    if (!vscode.workspace.getConfiguration('treeline').get('claude.enabled', true))
-      return { claude: false, commitMessage: false };
+    const config = vscode.workspace.getConfiguration('treeline');
+    const fileClick = config.get<FileClick>('fileClick', 'panel');
+    if (!config.get('claude.enabled', true))
+      return { claude: false, commitMessage: false, fileClick };
     const claude = await claudeFound;
     return {
       claude,
+      fileClick,
       commitMessage: claude || (await vscode.lm.selectChatModels()).length > 0
     };
   };
@@ -110,7 +113,7 @@ export async function activate(ctx: vscode.ExtensionContext) {
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration('editor.tokenColorCustomizations'))
         GraphPanel.post({ event: 'theme' });
-      if (e.affectsConfiguration('treeline.claude')) void settingsChanged();
+      if (e.affectsConfiguration('treeline.claude') || e.affectsConfiguration('treeline.fileClick')) void settingsChanged();
     }),
     vscode.lm.onDidChangeChatModels(() => void settingsChanged()),
     vscode.commands.registerCommand('treeline.view', () =>
