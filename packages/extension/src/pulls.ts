@@ -105,7 +105,8 @@ export class Pulls {
     private readonly git: Git,
     /** The editor's GitHub token: silently if already granted, or asking for consent (`ask`). */
     private readonly token: (ask: boolean) => Promise<string | undefined>,
-    private readonly gh = 'gh'
+    private readonly gh = 'gh',
+    private readonly ssh = 'ssh'
   ) {}
 
   /** `fresh`: ask GitHub even if the last answer is recent; `connect`: sign in with the editor. */
@@ -128,9 +129,12 @@ export class Pulls {
   private async load(repo: string, connect: boolean): Promise<PullRequests> {
     const remotes = (await this.git.exec(repo, ['remote'])).split('\n').filter(Boolean);
     const remote = remotes.includes('origin') ? 'origin' : remotes[0];
-    const at = remote
-      ? parseRemote(await this.git.exec(repo, ['remote', 'get-url', remote]).catch(() => ''))
-      : null;
+    const url = remote
+      ? (await this.git.exec(repo, ['remote', 'get-url', remote]).catch(() => '')).trim()
+      : '';
+    const at = parseRemote(url);
+    // `git@work:o/r`: the host may be an alias of the user's ssh config, which GitHub knows nothing of
+    if (at && !/^(https?|git):\/\//i.test(url)) at.host = await this.sshHost(at.host);
     if (!at || !/github/i.test(at.host)) return { status: 'none' };
     const slug = `${at.owner}/${at.name}`;
 
@@ -149,6 +153,17 @@ export class Pulls {
     // A fork's branch can share a name with one of ours: only pull requests from this repository
     const prs = nodes.filter((n: any) => !n.isCrossRepository).map(toPullRequest);
     return { status: 'ok', via, repo: slug, remote, viewer: data.viewer?.login ?? '', prs };
+  }
+
+  /** The host ssh really connects to for `host`; `host` itself if ssh can't say. */
+  private sshHost(host: string): Promise<string> {
+    return new Promise((resolve) =>
+      execFile(this.ssh, ['-G', '--', host], { timeout: 5_000 }, (err, out) => {
+        const real = !err && out.match(/^hostname (\S+)/m)?.[1];
+        // GitHub's SSH server on port 443 has its own name
+        resolve(!real ? host : real === 'ssh.github.com' ? 'github.com' : real);
+      })
+    );
   }
 
   /**
