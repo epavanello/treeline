@@ -102,4 +102,37 @@ esac
     git('remote', 'set-url', 'origin', 'https://gitlab.com/acme/shop.git');
     expect(await editor.get(dir, true)).toEqual({ status: 'none' });
   });
+
+  it('asks GitHub by the real host behind an SSH alias', async () => {
+    const { dir, git } = createFixtureRepo();
+    const bin = mkdtempSync(join(tmpdir(), 'treeline-ssh-'));
+    const script = (name: string, body: string) => {
+      writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`);
+      chmodSync(join(bin, name), 0o755);
+      return join(bin, name);
+    };
+    // `ssh -G -- <host>`: "work" stands for github.com, "port443" for its SSH-over-HTTPS host
+    const ssh = script(
+      'ssh',
+      `case "$3" in
+work) echo "hostname github.com" ;;
+port443) echo "hostname ssh.github.com" ;;
+*) echo "hostname $3" ;;
+esac`
+    );
+    const answer = JSON.stringify({
+      data: { viewer: { login: 'me' }, repository: { pullRequests: { nodes: [node] } } }
+    });
+    // A gh that only knows github.com
+    const gh = script('gh', `[ "$4" = "github.com" ] && echo '${answer}' || exit 1`);
+    const get = (url: string) => {
+      git('remote', 'set-url', 'origin', url);
+      return new Pulls(new Git(), async () => undefined, gh, ssh).get(dir);
+    };
+    const found = { status: 'ok', repo: 'acme/shop' };
+    expect(await get('git@work:acme/shop.git')).toMatchObject(found);
+    expect(await get('ssh://git@port443:443/acme/shop.git')).toMatchObject(found);
+    // Not SSH: the name in the URL is the host, whatever ssh's config says
+    expect(await get('https://work/acme/shop.git')).toEqual({ status: 'none' });
+  });
 });
